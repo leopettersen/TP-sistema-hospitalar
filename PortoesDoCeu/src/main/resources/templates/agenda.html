@@ -8,6 +8,7 @@
     <link rel="icon" type="image/png" th:href="@{/images/logo-sem-texto.png}">
     <link rel="stylesheet" th:href="@{/css/style.css}">
     <link rel="stylesheet" th:href="@{/css/agenda.css}">
+    <link rel="stylesheet" th:href="@{/css/api-ui.css}">
 </head>
 
 <body>
@@ -21,13 +22,16 @@
             <div class="calendario-div">
                 <h2 class="agenda-titulo">Agenda da Semana</h2>
 
+                <div id="mensagem-agenda" class="mensagem oculto"></div>
+
                 <div class="passador-semana">
-                    <a class="passador-btn" aria-label="Semana anterior">&lt;</a>
-                    <span class="passador-texto">Dias 04/10 - 10/10</span>
-                    <a class="passador-btn" aria-label="Próxima semana">&gt;</a>
+                    <a id="semana-anterior" class="passador-btn" aria-label="Semana anterior">&lt;</a>
+                    <span id="periodo-semana" class="passador-texto">Dias 04/10 - 10/10</span>
+                    <a id="semana-seguinte" class="passador-btn" aria-label="Próxima semana">&gt;</a>
                 </div>
 
-                <table class="agenda">
+                <div class="agenda-wrapper">
+                    <table class="agenda">
                     <thead>
                         <tr>
                             <th></th>
@@ -41,75 +45,16 @@
                         </tr>
                     </thead>
 
-                    <tbody>
-                        <tr>
-                            <td class="horario">08:00</td>
-                            <td></td>
-                            <td></td>
-                            <td></td>
-                            <td></td>
-                            <td></td>
-                            <td></td>
-                            <td></td>
-                        </tr>
-                        <tr>
-                            <td class="horario">08:40</td>
-                            <td></td>
-                            <td></td>
-                            <td></td>
-                            <td>Daniel</td>
-                            <td></td>
-                            <td></td>
-                            <td></td>
-                        </tr>
-                        <tr>
-                            <td class="horario">09:20</td>
-                            <td></td>
-                            <td>Leonardo</td>
-                            <td></td>
-                            <td></td>
-                            <td></td>
-                            <td></td>
-                            <td></td>
-                        </tr>
-                        <tr>
-                            <td class="horario">10:00</td>
-                            <td></td>
-                            <td></td>
-                            <td></td>
-                            <td></td>
-                            <td></td>
-                            <td>Guilherme</td>
-                            <td></td>
-                        </tr>
-                        <tr>
-                            <td class="horario">10:40</td>
-                            <td></td>
-                            <td></td>
-                            <td>Lucca</td>
-                            <td></td>
-                            <td></td>
-                            <td></td>
-                            <td>Vitor</td>
-                        </tr>
-                        <tr>
-                            <td class="horario">11:20</td>
-                            <td></td>
-                            <td></td>
-                            <td></td>
-                            <td></td>
-                            <td>Rafael</td>
-                            <td></td>
-                            <td></td>
-                        </tr>
-                        <tr></tr>
-                    </tbody>
+                    <tbody id="corpo-agenda"></tbody>
                 </table>
+                </div>
             </div>
         </div>
     </div>
 
+    <script th:src="@{/js/api.js}"></script>
     <script th:src="@{/js/header.js}"></script>
+    <script th:src="@{/js/agenda.js}"></script>
 </body>
 
 </html>
