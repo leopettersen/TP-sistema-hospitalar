@@ -47,7 +47,17 @@ Rotina exige profissional `CLINICO`; especializada exige `ESPECIALISTA` e especi
 
 A ocupação respeita a capacidade do quarto; ao sair o último paciente, o quarto passa para `EM_LIMPEZA`, e só volta a `LIVRE` após concluir a limpeza.
 
+## Procedimentos cirúrgicos
+- `GET /procedimentos?status=AGENDADO` — lista e filtra por status.
+- `GET /procedimentos/{id}` — consulta procedimento por ID.
+- `GET /procedimentos/paciente/{cpf}` — lista procedimentos do paciente.
+- `POST /procedimentos` — agenda procedimento cirúrgico.
+- `PATCH /procedimentos/{id}/status` — recebe `{"acao":"INICIAR"}`, `CONCLUIR` ou `CANCELAR`.
+
+Exemplo de corpo: `{"cpfPaciente":"12345678901","registroCirurgiao":"CRM12345","descricao":"Artroscopia do joelho","tipoCirurgia":"ORTOPEDICA","dataHoraPrevista":"2026-12-15T08:30:00","observacoes":"Jejum de 8h"}`.
+
+O profissional informado deve ser um cirurgião e a `tipoCirurgia` deve corresponder à área cirúrgica dele. Transições válidas: `AGENDADO → EM_ANDAMENTO` (`INICIAR`), `EM_ANDAMENTO → CONCLUIDO` (`CONCLUIR`) e `AGENDADO → CANCELADO` (`CANCELAR`).
+
 ## Observações
 - Datas são enviadas em ISO-8601 (`yyyy-MM-dd` ou `yyyy-MM-dd'T'HH:mm:ss`).
 - Os enums devem ser enviados com os nomes exatos declarados no código.
-- A entidade `ProcedimentoCirurgico` não está presente no código-base recebido; portanto, os endpoints desse módulo permanecem pendentes da implementação da Pessoa 4.
