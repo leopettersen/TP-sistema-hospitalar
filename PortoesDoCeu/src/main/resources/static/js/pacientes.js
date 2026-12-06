@@ -6,6 +6,7 @@
     let pacientes = [];
     let cpfEmEdicao = null;
     let modoVisualizacao = false;
+    let timerFiltro = null;
 
     function el(id) {
         return document.getElementById(id);
@@ -115,26 +116,35 @@
         });
     }
 
-    function aplicarFiltro() {
-        const nome = el('filtro-nome').value.trim().toLowerCase();
+    function montarUrl() {
+        const parametros = new URLSearchParams();
+        const nome = el('filtro-nome').value.trim();
         const cpf = Api.normalizarCpf(el('filtro-cpf').value);
 
-        const filtrados = pacientes.filter(function (paciente) {
-            const combinaNome = !nome || (paciente.nome || '').toLowerCase().indexOf(nome) >= 0;
-            const combinaCpf = !cpf || Api.normalizarCpf(paciente.cpf).indexOf(cpf) >= 0;
-            return combinaNome && combinaCpf;
-        });
+        if (nome) {
+            parametros.append('nome', nome);
+        }
 
-        renderizar(filtrados);
+        if (cpf) {
+            parametros.append('cpf', cpf);
+        }
+
+        const consulta = parametros.toString();
+        return URL_BASE + (consulta ? '?' + consulta : '');
     }
 
     async function carregar() {
         try {
-            pacientes = (await Api.get(URL_BASE)) || [];
-            aplicarFiltro();
+            pacientes = (await Api.get(montarUrl())) || [];
+            renderizar(pacientes);
         } catch (erro) {
             Api.mostrarMensagem(MSG_PAGINA, erro.message, 'erro');
         }
+    }
+
+    function agendarFiltro() {
+        clearTimeout(timerFiltro);
+        timerFiltro = setTimeout(carregar, 300);
     }
 
     async function buscarPaciente(cpf) {
@@ -202,9 +212,9 @@
         el('btn-cancelar-modal').addEventListener('click', fecharModal);
         el('form-paciente').addEventListener('submit', salvar);
 
-        document.querySelector('.filtros-pacientes .btn-filtrar').addEventListener('click', aplicarFiltro);
-        el('filtro-nome').addEventListener('input', aplicarFiltro);
-        el('filtro-cpf').addEventListener('input', aplicarFiltro);
+        document.querySelector('.filtros-pacientes .btn-filtrar').addEventListener('click', carregar);
+        el('filtro-nome').addEventListener('input', agendarFiltro);
+        el('filtro-cpf').addEventListener('input', agendarFiltro);
 
         el('corpo-pacientes').addEventListener('click', function (evento) {
             const botao = evento.target.closest('button[data-acao]');

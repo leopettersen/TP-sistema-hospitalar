@@ -24,7 +24,9 @@ public class QuartoController {
         return ResponseEntity.created(location).body(salvo);
     }
     @GetMapping public List<QuartoResponse> listar(@RequestParam(required=false) SituacaoQuarto situacao,
-            @RequestParam(required=false) TipoQuarto tipo) { return service.listar(situacao, tipo); }
+            @RequestParam(required=false) TipoQuarto tipo,
+            @RequestParam(required=false) Integer andar,
+            @RequestParam(required=false) Boolean disponivel) { return service.listar(situacao, tipo, andar, disponivel); }
     @GetMapping("/disponiveis") public List<QuartoResponse> listarDisponiveis(@RequestParam(required=false) TipoQuarto tipo) { return service.listarDisponiveis(tipo); }
     @GetMapping("/{numero}") public QuartoResponse buscar(@PathVariable int numero) { return service.buscar(numero); }
     @PutMapping("/{numero}") public QuartoResponse atualizar(@PathVariable int numero, @Valid @RequestBody QuartoRequest request) { return service.atualizar(numero, request); }

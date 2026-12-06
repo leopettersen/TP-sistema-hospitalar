@@ -34,22 +34,27 @@ public class QuartoService {
     }
 
     @Transactional(readOnly = true)
-    public List<QuartoResponse> listar(SituacaoQuarto situacao, TipoQuarto tipo) {
+    public List<QuartoResponse> listar(SituacaoQuarto situacao, TipoQuarto tipo, Integer andar, Boolean disponivel) {
         List<Quarto> encontrados;
         if (situacao != null && tipo != null) encontrados = quartos.findBySituacaoAndTipoQuarto(situacao, tipo);
         else if (situacao != null) encontrados = quartos.findBySituacao(situacao);
         else if (tipo != null) encontrados = quartos.findByTipoQuarto(tipo);
         else encontrados = quartos.findAll();
-        return encontrados.stream().map(this::resposta).toList();
+        return encontrados.stream()
+                .filter(q -> andar == null || (q.getAndar() != null && q.getAndar().equals(andar)))
+                .filter(q -> disponivel == null || estaDisponivel(q) == disponivel)
+                .map(this::resposta).toList();
     }
 
     @Transactional(readOnly = true)
     public List<QuartoResponse> listarDisponiveis(TipoQuarto tipo) {
         List<Quarto> candidatos = tipo == null ? quartos.findAll() : quartos.findByTipoQuarto(tipo);
-        return candidatos.stream().filter(q ->
-                (q.getSituacao() == SituacaoQuarto.LIVRE || q.getSituacao() == SituacaoQuarto.OCUPADO)
-                && internacoes.countByQuartoNumeroAndDataAltaIsNull(q.getNumero()) < q.getCapacidadeMaxima())
-                .map(this::resposta).toList();
+        return candidatos.stream().filter(this::estaDisponivel).map(this::resposta).toList();
+    }
+
+    private boolean estaDisponivel(Quarto q) {
+        return (q.getSituacao() == SituacaoQuarto.LIVRE || q.getSituacao() == SituacaoQuarto.OCUPADO)
+                && internacoes.countByQuartoNumeroAndDataAltaIsNull(q.getNumero()) < q.getCapacidadeMaxima();
     }
 
     @Transactional(readOnly = true)

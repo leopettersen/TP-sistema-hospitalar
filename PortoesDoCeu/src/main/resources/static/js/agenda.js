@@ -37,6 +37,22 @@
         return String(data.getHours()).padStart(2, '0') + ':' + String(data.getMinutes()).padStart(2, '0');
     }
 
+    function formatarIsoLocal(data) {
+        const p = function (valor) { return String(valor).padStart(2, '0'); };
+
+        return data.getFullYear() + '-' + p(data.getMonth() + 1) + '-' + p(data.getDate()) +
+            'T' + p(data.getHours()) + ':' + p(data.getMinutes()) + ':' + p(data.getSeconds());
+    }
+
+    function montarUrl() {
+        const fim = adicionarDias(inicioSemana, 6);
+        fim.setHours(23, 59, 59, 0);
+
+        return URL_CONSULTAS +
+            '?de=' + encodeURIComponent(formatarIsoLocal(inicioSemana)) +
+            '&ate=' + encodeURIComponent(formatarIsoLocal(fim));
+    }
+
     function interpretarHorario(valor) {
         if (!valor) {
             return null;
@@ -118,7 +134,7 @@
 
     async function carregar() {
         try {
-            consultas = (await Api.get(URL_CONSULTAS)) || [];
+            consultas = (await Api.get(montarUrl())) || [];
             Api.limparMensagem(MSG);
             renderizar();
         } catch (erro) {
@@ -130,13 +146,13 @@
         el('semana-anterior').addEventListener('click', function (evento) {
             evento.preventDefault();
             inicioSemana = adicionarDias(inicioSemana, -7);
-            renderizar();
+            carregar();
         });
 
         el('semana-seguinte').addEventListener('click', function (evento) {
             evento.preventDefault();
             inicioSemana = adicionarDias(inicioSemana, 7);
-            renderizar();
+            carregar();
         });
     }
 

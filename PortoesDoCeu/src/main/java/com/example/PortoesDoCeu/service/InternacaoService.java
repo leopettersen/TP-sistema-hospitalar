@@ -17,6 +17,7 @@ import com.example.PortoesDoCeu.model.Quarto;
 import com.example.PortoesDoCeu.repository.InternacaoRepository;
 import com.example.PortoesDoCeu.repository.PacienteRepository;
 import com.example.PortoesDoCeu.repository.QuartoRepository;
+import com.example.PortoesDoCeu.util.CpfUtils;
 
 @Service
 public class InternacaoService {
@@ -79,8 +80,24 @@ public class InternacaoService {
 
     @Transactional(readOnly = true)
     public List<InternacaoResponse> listarAtivas() {
-        return internacaoRepository.findByDataAltaIsNull()
-                .stream()
+        return listar(true, null, null, null, null);
+    }
+
+    @Transactional(readOnly = true)
+    public List<InternacaoResponse> listar(Boolean ativa, LocalDateTime de, LocalDateTime ate,
+            Integer numeroQuarto, String cpfPaciente) {
+        if (de != null && ate != null && de.isAfter(ate)) {
+            throw new IllegalArgumentException("A data inicial não pode ser posterior à data final.");
+        }
+        boolean somenteAtivas = ativa == null || ativa;
+        String cpf = CpfUtils.somenteDigitos(cpfPaciente);
+        return internacaoRepository.findAll().stream()
+                .filter(i -> somenteAtivas ? i.estaAtiva() : !i.estaAtiva())
+                .filter(i -> de == null || (i.getHorario() != null && !i.getHorario().isBefore(de)))
+                .filter(i -> ate == null || (i.getHorario() != null && !i.getHorario().isAfter(ate)))
+                .filter(i -> numeroQuarto == null || (i.getQuarto() != null && i.getQuarto().getNumero() == numeroQuarto))
+                .filter(i -> cpf == null || (i.getPaciente() != null
+                        && cpf.equals(CpfUtils.somenteDigitos(i.getPaciente().getCpf()))))
                 .map(this::toResponse)
                 .toList();
     }
