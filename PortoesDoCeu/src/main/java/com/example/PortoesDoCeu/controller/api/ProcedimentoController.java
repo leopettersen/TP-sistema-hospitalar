@@ -1,9 +1,11 @@
 package com.example.PortoesDoCeu.controller.api;
 
 import java.net.URI;
+import java.time.LocalDateTime;
 import java.util.List;
 import java.util.UUID;
 
+import org.springframework.format.annotation.DateTimeFormat;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PatchMapping;
@@ -19,6 +21,7 @@ import com.example.PortoesDoCeu.dto.request.ProcedimentoRequest;
 import com.example.PortoesDoCeu.dto.request.TransicaoProcedimentoRequest;
 import com.example.PortoesDoCeu.dto.response.ProcedimentoResponse;
 import com.example.PortoesDoCeu.model.enums.StatusProcedimento;
+import com.example.PortoesDoCeu.model.enums.TipoCirurgia;
 import com.example.PortoesDoCeu.service.ProcedimentoService;
 
 import jakarta.validation.Valid;
@@ -50,8 +53,13 @@ public class ProcedimentoController {
 
     @GetMapping
     public List<ProcedimentoResponse> listar(
-            @RequestParam(required = false) StatusProcedimento status) {
-        return service.listar(status);
+            @RequestParam(required = false) StatusProcedimento status,
+            @RequestParam(required = false) TipoCirurgia tipoCirurgia,
+            @RequestParam(required = false) @DateTimeFormat(iso = DateTimeFormat.ISO.DATE_TIME) LocalDateTime de,
+            @RequestParam(required = false) @DateTimeFormat(iso = DateTimeFormat.ISO.DATE_TIME) LocalDateTime ate,
+            @RequestParam(required = false) String cpfPaciente,
+            @RequestParam(required = false) String registroCirurgiao) {
+        return service.listar(status, tipoCirurgia, de, ate, cpfPaciente, registroCirurgiao);
     }
 
     @GetMapping("/{id}")

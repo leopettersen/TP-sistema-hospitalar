@@ -1,5 +1,7 @@
 package com.example.PortoesDoCeu.service;
 
+import java.time.LocalDateTime;
+import java.util.Comparator;
 import java.util.List;
 import java.util.UUID;
 import org.springframework.stereotype.Service;
@@ -11,6 +13,7 @@ import com.example.PortoesDoCeu.exception.RegraNegocioException;
 import com.example.PortoesDoCeu.model.*;
 import com.example.PortoesDoCeu.model.enums.StatusConsulta;
 import com.example.PortoesDoCeu.repository.*;
+import com.example.PortoesDoCeu.util.CpfUtils;
 
 @Service
 public class ConsultaService {
@@ -54,8 +57,25 @@ public class ConsultaService {
         }
         return resposta(salvo);
     }
-    @Transactional(readOnly=true) public List<ConsultaResponse> listar() {
-        return atendimentos.findAll().stream().filter(a -> a instanceof Consulta || a instanceof Emergencia).map(this::resposta).toList();
+    @Transactional(readOnly=true) public List<ConsultaResponse> listar(StatusConsulta status, String modalidade,
+            LocalDateTime de, LocalDateTime ate, String cpfPaciente, String registroProfissional) {
+        if (de != null && ate != null && de.isAfter(ate)) throw new IllegalArgumentException("A data inicial não pode ser posterior à data final.");
+        String modalidadeFiltro = modalidade == null || modalidade.isBlank() ? null : modalidade.trim().toUpperCase();
+        if (modalidadeFiltro != null && !modalidadeFiltro.equals("ROTINA") && !modalidadeFiltro.equals("ESPECIALIZADA") && !modalidadeFiltro.equals("EMERGENCIA"))
+            throw new IllegalArgumentException("Modalidade inválida. Use ROTINA, ESPECIALIZADA ou EMERGENCIA.");
+        String cpf = CpfUtils.somenteDigitos(cpfPaciente);
+        String registro = registroProfissional == null || registroProfissional.isBlank() ? null : registroProfissional.trim();
+        return atendimentos.findAll().stream()
+                .filter(a -> a instanceof Consulta || a instanceof Emergencia)
+                .filter(a -> de == null || (a.getHorario() != null && !a.getHorario().isBefore(de)))
+                .filter(a -> ate == null || (a.getHorario() != null && !a.getHorario().isAfter(ate)))
+                .filter(a -> cpf == null || (a.getPaciente() != null
+                        && cpf.equals(CpfUtils.somenteDigitos(a.getPaciente().getCpf()))))
+                .filter(a -> registro == null || (a.getProfissional() != null && registro.equals(a.getProfissional().getRegistro())))
+                .filter(a -> modalidadeFiltro == null || modalidadeFiltro.equals(modalidadeDe(a)))
+                .filter(a -> status == null || (a instanceof Consulta c && c.getStatusConsulta() == status))
+                .sorted(Comparator.comparing(Atendimento::getHorario, Comparator.nullsLast(Comparator.naturalOrder())))
+                .map(this::resposta).toList();
     }
     @Transactional(readOnly=true) public ConsultaResponse buscar(UUID id) {
         Atendimento a=atendimentos.findById(id).orElseThrow(()->new EntityNotFoundException("Consulta não encontrada: "+id));
@@ -78,12 +98,17 @@ public class ConsultaService {
         } else throw new EntityNotFoundException("Consulta não encontrada: "+id);
         return resposta(a);
     }
+    private String modalidadeDe(Atendimento a) {
+        if (a instanceof Rotina) return "ROTINA";
+        if (a instanceof ConsultaEspecializada) return "ESPECIALIZADA";
+        if (a instanceof Emergencia) return "EMERGENCIA";
+        return "ATENDIMENTO";
+    }
     private ConsultaResponse resposta(Atendimento a) {
-        String modalidade; StatusConsulta status=null; String motivo=null; String especialidade=null; com.example.PortoesDoCeu.model.enums.Prioridade prioridade=null; String estagio=null;
-        if (a instanceof Rotina r) { modalidade="ROTINA"; status=r.getStatusConsulta(); motivo=r.getMotivo(); }
-        else if (a instanceof ConsultaEspecializada c) { modalidade="ESPECIALIZADA"; status=c.getStatusConsulta(); especialidade=c.getEspecializacao(); }
-        else if (a instanceof Emergencia e) { modalidade="EMERGENCIA"; prioridade=e.getPrioridade(); estagio=e.getEstagio().name(); }
-        else modalidade="ATENDIMENTO";
+        String modalidade=modalidadeDe(a); StatusConsulta status=null; String motivo=null; String especialidade=null; com.example.PortoesDoCeu.model.enums.Prioridade prioridade=null; String estagio=null;
+        if (a instanceof Rotina r) { status=r.getStatusConsulta(); motivo=r.getMotivo(); }
+        else if (a instanceof ConsultaEspecializada c) { status=c.getStatusConsulta(); especialidade=c.getEspecializacao(); }
+        else if (a instanceof Emergencia e) { prioridade=e.getPrioridade(); estagio=e.getEstagio().name(); }
         return new ConsultaResponse(a.getId(),modalidade,a.getPaciente()==null?null:a.getPaciente().getCpf(),a.getPaciente()==null?null:a.getPaciente().getNome(),a.getProfissional()==null?null:a.getProfissional().getRegistro(),a.getProfissional()==null?null:a.getProfissional().getNome(),a.getHorario(),a.getObservacoes(),status,motivo,especialidade,prioridade,estagio);
     }
 }

@@ -11,6 +11,7 @@ import com.example.PortoesDoCeu.model.*;
 import com.example.PortoesDoCeu.repository.ProfissionalRepository;
 import com.example.PortoesDoCeu.repository.EspecialistaRepository;
 import com.example.PortoesDoCeu.repository.CirurgiaoRepository;
+import com.example.PortoesDoCeu.model.enums.CategoriaProfissional;
 import com.example.PortoesDoCeu.model.enums.TipoCirurgia;
 
 @Service
@@ -38,9 +39,14 @@ public class ProfissionalService {
         };
         return resposta(profissionais.save(p));
     }
-    @Transactional(readOnly=true) public List<ProfissionalResponse> listar(String nome) {
-        List<Profissional> lista=(nome==null || nome.isBlank())?profissionais.findAll():profissionais.findByNomeContainingIgnoreCase(nome);
-        return lista.stream().map(this::resposta).toList();
+    @Transactional(readOnly=true) public List<ProfissionalResponse> listar(String nome, CategoriaProfissional categoria, String especialidade, TipoCirurgia area) {
+        List<Profissional> lista=(nome==null || nome.isBlank())?profissionais.findAll():profissionais.findByNomeContainingIgnoreCase(nome.trim());
+        String esp=(especialidade==null || especialidade.isBlank())?null:especialidade.trim().toLowerCase();
+        return lista.stream()
+                .filter(p -> categoria==null || categoriaDe(p)==categoria)
+                .filter(p -> esp==null || (p instanceof Especialista e && e.getEspecialidade()!=null && e.getEspecialidade().toLowerCase().contains(esp)))
+                .filter(p -> area==null || (p instanceof Cirurgiao c && c.getAreaCirurgica()==area))
+                .map(this::resposta).toList();
     }
     @Transactional(readOnly=true) public ProfissionalResponse buscar(String registro) { return resposta(entidade(registro)); }
     @Transactional(readOnly=true) public List<ProfissionalResponse> listarPorEspecialidade(String especialidade) {
@@ -66,6 +72,12 @@ public class ProfissionalService {
         return resposta(p);
     }
     @Transactional public void excluir(String registro) { profissionais.delete(entidade(registro)); }
+    private CategoriaProfissional categoriaDe(Profissional p) {
+        if (p instanceof Clinico) return CategoriaProfissional.CLINICO;
+        if (p instanceof Especialista) return CategoriaProfissional.ESPECIALISTA;
+        if (p instanceof Cirurgiao) return CategoriaProfissional.CIRURGIAO;
+        return null;
+    }
     private Profissional entidade(String registro) { return profissionais.findById(registro).orElseThrow(()->new EntityNotFoundException("Profissional não encontrado: "+registro)); }
     private ProfissionalResponse resposta(Profissional p) {
         String categoria; String especialidade=null; com.example.PortoesDoCeu.model.enums.TipoCirurgia area=null;

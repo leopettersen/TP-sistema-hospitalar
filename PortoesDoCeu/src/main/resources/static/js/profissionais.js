@@ -198,13 +198,53 @@
         });
     }
 
-    async function carregar(nome) {
-        try {
-            const url = nome
-                ? URL_PROFISSIONAIS + '?nome=' + encodeURIComponent(nome)
-                : URL_PROFISSIONAIS;
+    function atualizarFiltrosCondicionais() {
+        const categoria = el('filtro-categoria').value;
+        const campoEspecialidade = el('filtro-especialidade');
+        const campoArea = el('filtro-area');
 
-            profissionais = (await Api.get(url)) || [];
+        campoEspecialidade.classList.toggle('oculto', categoria !== 'ESPECIALISTA');
+        campoArea.classList.toggle('oculto', categoria !== 'CIRURGIAO');
+
+        if (categoria !== 'ESPECIALISTA') {
+            campoEspecialidade.value = '';
+        }
+
+        if (categoria !== 'CIRURGIAO') {
+            campoArea.value = '';
+        }
+    }
+
+    function montarUrl() {
+        const parametros = new URLSearchParams();
+        const nome = el('filtro-nome').value.trim();
+        const categoria = el('filtro-categoria').value;
+        const especialidade = el('filtro-especialidade').value.trim();
+        const area = el('filtro-area').value;
+
+        if (nome) {
+            parametros.append('nome', nome);
+        }
+
+        if (categoria) {
+            parametros.append('categoria', categoria);
+        }
+
+        if (especialidade && categoria === 'ESPECIALISTA') {
+            parametros.append('especialidade', especialidade);
+        }
+
+        if (area && categoria === 'CIRURGIAO') {
+            parametros.append('area', area);
+        }
+
+        const consulta = parametros.toString();
+        return URL_PROFISSIONAIS + (consulta ? '?' + consulta : '');
+    }
+
+    async function carregar() {
+        try {
+            profissionais = (await Api.get(montarUrl())) || [];
             renderizar(filtrarPorRegistro(profissionais));
         } catch (erro) {
             Api.mostrarMensagem(MSG_PAGINA, erro.message, 'erro');
@@ -212,7 +252,7 @@
     }
 
     function aplicarFiltro() {
-        carregar(el('filtro-nome').value.trim());
+        carregar();
     }
 
     function agendarFiltro() {
@@ -415,6 +455,12 @@
 
         document.querySelector('.filtros-profissionais .btn-filtrar').addEventListener('click', aplicarFiltro);
         el('filtro-nome').addEventListener('input', agendarFiltro);
+        el('filtro-especialidade').addEventListener('input', agendarFiltro);
+        el('filtro-categoria').addEventListener('change', function () {
+            atualizarFiltrosCondicionais();
+            aplicarFiltro();
+        });
+        el('filtro-area').addEventListener('change', aplicarFiltro);
         el('filtro-registro').addEventListener('input', function () {
             renderizar(filtrarPorRegistro(profissionais));
         });
@@ -460,6 +506,7 @@
 
     document.addEventListener('DOMContentLoaded', function () {
         configurarEventos();
-        carregar('');
+        atualizarFiltrosCondicionais();
+        carregar();
     });
 })();
