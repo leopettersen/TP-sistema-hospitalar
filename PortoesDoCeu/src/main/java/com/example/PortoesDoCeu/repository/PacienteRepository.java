@@ -1,11 +1,23 @@
 package com.example.PortoesDoCeu.repository;
 
-import com.example.PortoesDoCeu.model.Paciente;
-import org.springframework.data.jpa.repository.JpaRepository;
+import java.util.Optional;
 
-/* repository eh pra permitir a ORM (que eh para manipular infos no BD sem usar query)
-fornece metodos como:
-save() -> salva ou atualiza um paciente
-deleteById()-> remove um paciente pelo ID*/
+import org.springframework.data.jpa.repository.JpaRepository;
+import org.springframework.data.jpa.repository.Lock;
+import org.springframework.data.jpa.repository.Query;
+import org.springframework.data.repository.query.Param;
+
+import com.example.PortoesDoCeu.model.Paciente;
+
+import jakarta.persistence.LockModeType;
+
 public interface PacienteRepository extends JpaRepository<Paciente, String> {
+
+    /**
+     * Serializa a criação de internações para um mesmo paciente, evitando que
+     * duas requisições simultâneas reservem quartos diferentes para ele.
+     */
+    @Lock(LockModeType.PESSIMISTIC_WRITE)
+    @Query("select p from Paciente p where p.cpf = :cpf")
+    Optional<Paciente> buscarPorCpfComBloqueio(@Param("cpf") String cpf);
 }

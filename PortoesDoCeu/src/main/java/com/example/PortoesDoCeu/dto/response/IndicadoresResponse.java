@@ -13,6 +13,7 @@ public record IndicadoresResponse(
         long internacoesAtivas,
         Map<String, Long> quartosPorSituacao,
         long quartosDisponiveis,
+        long quartosOcupados,
         long leitosDisponiveis,
         Map<String, Long> procedimentosPorStatus,
         List<ConsultaResponse> proximasConsultas) {

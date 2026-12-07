@@ -81,17 +81,22 @@ public class IndicadorService {
         List<QuartoResponse> listaQuartos = quartos.listar(null, null, null, null);
         Map<String, Long> quartosPorSituacao = new LinkedHashMap<>();
         long quartosDisponiveis = 0;
+        long quartosOcupados = 0;
         long leitosDisponiveis = 0;
 
         for (QuartoResponse quarto : listaQuartos) {
             quartosPorSituacao.merge(quarto.situacao().name(), 1L, Long::sum);
-            leitosDisponiveis += quarto.leitosDisponiveis();
+
+            if (quarto.situacao() == SituacaoQuarto.OCUPADO) {
+                quartosOcupados++;
+            }
 
             boolean disponivel = (quarto.situacao() == SituacaoQuarto.LIVRE
                     || quarto.situacao() == SituacaoQuarto.OCUPADO)
                     && quarto.leitosDisponiveis() > 0;
             if (disponivel) {
                 quartosDisponiveis++;
+                leitosDisponiveis += quarto.leitosDisponiveis();
             }
         }
 
@@ -120,6 +125,7 @@ public class IndicadorService {
                 internacoesAtivas,
                 quartosPorSituacao,
                 quartosDisponiveis,
+                quartosOcupados,
                 leitosDisponiveis,
                 procedimentosPorStatus,
                 proximasConsultas);

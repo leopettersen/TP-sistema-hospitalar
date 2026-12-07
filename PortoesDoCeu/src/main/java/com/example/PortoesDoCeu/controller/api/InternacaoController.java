@@ -72,6 +72,11 @@ public class InternacaoController {
         return internacaoService.listarPorPaciente(cpf);
     }
 
+    @GetMapping("/paciente/{cpf}/historico")
+    public List<InternacaoResponse> listarHistoricoPorPaciente(@PathVariable String cpf) {
+        return internacaoService.listarHistoricoPorPaciente(cpf);
+    }
+
     @PatchMapping("/{id}/alta")
     public InternacaoResponse registrarAlta(
             @PathVariable UUID id,
