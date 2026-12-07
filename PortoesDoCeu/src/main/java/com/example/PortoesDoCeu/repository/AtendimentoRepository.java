@@ -1,4 +1,3 @@
-
 package com.example.PortoesDoCeu.repository;
 
 import com.example.PortoesDoCeu.model.Atendimento;
@@ -16,4 +15,10 @@ public interface AtendimentoRepository extends JpaRepository<Atendimento, UUID> 
     boolean existsByPacienteCpfAndHorario(String cpf, LocalDateTime horario);
 
     List<Atendimento> findByProfissionalRegistroAndHorario(String registro, LocalDateTime horario);
+
+    List<Atendimento> findByProfissionalRegistroAndHorarioBetween(
+            String registro, LocalDateTime inicio, LocalDateTime fim);
+
+    List<Atendimento> findByPacienteCpfAndHorarioBetween(
+            String cpf, LocalDateTime inicio, LocalDateTime fim);
 }
