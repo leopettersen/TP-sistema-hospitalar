@@ -8,8 +8,8 @@ import java.util.UUID;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
-import com.example.PortoesDoCeu.dto.request.ConsultaRequest;
-import com.example.PortoesDoCeu.dto.response.ConsultaResponse;
+import com.example.PortoesDoCeu.dto.request.AtendimentoRequest;
+import com.example.PortoesDoCeu.dto.response.AtendimentoResponse;
 import com.example.PortoesDoCeu.exception.AtendimentoIndisponivelException;
 import com.example.PortoesDoCeu.exception.EntityNotFoundException;
 import com.example.PortoesDoCeu.exception.RegraNegocioException;
@@ -18,9 +18,11 @@ import com.example.PortoesDoCeu.model.Clinico;
 import com.example.PortoesDoCeu.model.Emergencia;
 import com.example.PortoesDoCeu.model.Especialista;
 import com.example.PortoesDoCeu.model.Especializada;
+import com.example.PortoesDoCeu.model.OrdenacaoEmergenciaPorPrioridade;
 import com.example.PortoesDoCeu.model.Paciente;
 import com.example.PortoesDoCeu.model.Profissional;
 import com.example.PortoesDoCeu.model.Rotina;
+import com.example.PortoesDoCeu.model.enums.EstagioEmergencia;
 import com.example.PortoesDoCeu.model.enums.Situacao;
 import com.example.PortoesDoCeu.repository.AtendimentoRepository;
 import com.example.PortoesDoCeu.repository.EmergenciaRepository;
@@ -31,7 +33,7 @@ import com.example.PortoesDoCeu.repository.RotinaRepository;
 import com.example.PortoesDoCeu.util.CpfUtils;
 
 @Service
-public class ConsultaService {
+public class AtendimentoService {
     private final AtendimentoRepository atendimentos;
     private final PacienteRepository pacientes;
     private final ProfissionalRepository profissionais;
@@ -39,7 +41,7 @@ public class ConsultaService {
     private final EspecializadaRepository especializadas;
     private final EmergenciaRepository emergencias;
 
-    public ConsultaService(AtendimentoRepository atendimentos, PacienteRepository pacientes,
+    public AtendimentoService(AtendimentoRepository atendimentos, PacienteRepository pacientes,
             ProfissionalRepository profissionais, RotinaRepository rotinas,
             EspecializadaRepository especializadas, EmergenciaRepository emergencias) {
         this.atendimentos = atendimentos;
@@ -51,7 +53,7 @@ public class ConsultaService {
     }
 
     @Transactional
-    public ConsultaResponse criar(ConsultaRequest r) {
+    public AtendimentoResponse criar(AtendimentoRequest r) {
         Paciente paciente = pacientes.findById(r.cpfPaciente()).orElseThrow(() -> new EntityNotFoundException("Paciente nao encontrado: " + r.cpfPaciente()));
         Profissional profissional = null;
         if (r.registroProfissional() != null && !r.registroProfissional().isBlank()) {
@@ -62,18 +64,18 @@ public class ConsultaService {
         Atendimento salvo;
         switch (modalidade) {
             case "ROTINA" -> {
-                if (!(profissional instanceof Clinico)) throw new RegraNegocioException("Consulta de rotina exige medico clinico geral.");
+                if (!(profissional instanceof Clinico)) throw new RegraNegocioException("Atendimento de rotina exige medico clinico geral.");
                 Rotina c = new Rotina(null, paciente, profissional, r.observacoes(), r.horario(), r.motivo());
-                c.agendarConsulta();
+                c.agendarAtendimento();
                 salvo = rotinas.save(c);
             }
             case "ESPECIALIZADA" -> {
-                if (!(profissional instanceof Especialista e)) throw new RegraNegocioException("Consulta especializada exige medico especialista.");
+                if (!(profissional instanceof Especialista e)) throw new RegraNegocioException("Atendimento especializado exige medico especialista.");
                 if (r.especialidade() == null || e.getEspecialidade() == null || !e.getEspecialidade().equalsIgnoreCase(r.especialidade())) {
                     throw new RegraNegocioException("A especialidade informada nao corresponde ao profissional.");
                 }
                 Especializada c = new Especializada(null, paciente, profissional, r.observacoes(), r.horario(), r.especialidade());
-                c.agendarConsulta();
+                c.agendarAtendimento();
                 salvo = especializadas.save(c);
             }
             case "EMERGENCIA" -> {
@@ -86,7 +88,12 @@ public class ConsultaService {
     }
 
     @Transactional(readOnly = true)
-    public List<ConsultaResponse> listar(Situacao status, String modalidade, LocalDateTime de, LocalDateTime ate, String cpfPaciente, String registroProfissional) {
+    public List<AtendimentoResponse> listar(Situacao status, String modalidade, LocalDateTime de, LocalDateTime ate, String cpfPaciente, String registroProfissional) {
+        return listar(status, modalidade, de, ate, cpfPaciente, registroProfissional, null, null);
+    }
+
+    @Transactional(readOnly = true)
+    public List<AtendimentoResponse> listar(Situacao status, String modalidade, LocalDateTime de, LocalDateTime ate, String cpfPaciente, String registroProfissional, EstagioEmergencia estagio, String ordenarPor) {
         if (de != null && ate != null && de.isAfter(ate)) throw new IllegalArgumentException("A data inicial nao pode ser posterior a data final.");
         String modalidadeFiltro = modalidade == null || modalidade.isBlank() ? null : modalidade.trim().toUpperCase();
         if (modalidadeFiltro != null && !modalidadeFiltro.equals("ROTINA") && !modalidadeFiltro.equals("ESPECIALIZADA") && !modalidadeFiltro.equals("EMERGENCIA")) {
@@ -94,6 +101,17 @@ public class ConsultaService {
         }
         String cpf = CpfUtils.somenteDigitos(cpfPaciente);
         String registro = registroProfissional == null || registroProfissional.isBlank() ? null : registroProfissional.trim();
+        Comparator<Atendimento> comparador;
+        if ("prioridade".equalsIgnoreCase(ordenarPor)) {
+            OrdenacaoEmergenciaPorPrioridade ord = new OrdenacaoEmergenciaPorPrioridade();
+            Comparator<Atendimento> porHorario = Comparator.comparing(Atendimento::getHorario, Comparator.nullsLast(Comparator.naturalOrder()));
+            comparador = (a, b) -> {
+                if (a instanceof Emergencia ea && b instanceof Emergencia eb) return ord.compare(ea, eb);
+                return porHorario.compare(a, b);
+            };
+        } else {
+            comparador = Comparator.comparing(Atendimento::getHorario, Comparator.nullsLast(Comparator.naturalOrder()));
+        }
         return atendimentos.findAll().stream()
                 .filter(a -> a instanceof Rotina || a instanceof Especializada || a instanceof Emergencia)
                 .filter(a -> de == null || (a.getHorario() != null && !a.getHorario().isBefore(de)))
@@ -102,22 +120,23 @@ public class ConsultaService {
                 .filter(a -> registro == null || (a.getProfissional() != null && registro.equals(a.getProfissional().getRegistro())))
                 .filter(a -> modalidadeFiltro == null || modalidadeFiltro.equals(modalidadeDe(a)))
                 .filter(a -> status == null || a.getSituacao() == status)
-                .sorted(Comparator.comparing(Atendimento::getHorario, Comparator.nullsLast(Comparator.naturalOrder())))
+                .filter(a -> estagio == null || (a instanceof Emergencia e && e.getEstagio() == estagio))
+                .sorted(comparador)
                 .map(this::resposta).toList();
     }
 
     @Transactional(readOnly = true)
-    public ConsultaResponse buscar(UUID id) {
-        Atendimento a = atendimentos.findById(id).orElseThrow(() -> new EntityNotFoundException("Consulta nao encontrada: " + id));
+    public AtendimentoResponse buscar(UUID id) {
+        Atendimento a = atendimentos.findById(id).orElseThrow(() -> new EntityNotFoundException("Atendimento nao encontrado: " + id));
         if (!(a instanceof Rotina) && !(a instanceof Especializada) && !(a instanceof Emergencia)) {
-            throw new EntityNotFoundException("Consulta nao encontrada: " + id);
+            throw new EntityNotFoundException("Atendimento nao encontrado: " + id);
         }
         return resposta(a);
     }
 
     @Transactional
-    public ConsultaResponse transicionar(UUID id, String acao) {
-        Atendimento a = atendimentos.findById(id).orElseThrow(() -> new EntityNotFoundException("Consulta nao encontrada: " + id));
+    public AtendimentoResponse transicionar(UUID id, String acao) {
+        Atendimento a = atendimentos.findById(id).orElseThrow(() -> new EntityNotFoundException("Atendimento nao encontrado: " + id));
         String operacao = acao.trim().toUpperCase();
         if (a instanceof Emergencia e) {
             switch (operacao) {
@@ -127,15 +146,15 @@ public class ConsultaService {
             }
         } else if (a instanceof Rotina || a instanceof Especializada) {
             switch (operacao) {
-                case "CONFIRMAR" -> a.confirmarConsulta();
-                case "INICIAR" -> a.comecarConsulta();
-                case "CONCLUIR" -> a.concluirConsulta();
-                case "CANCELAR" -> a.cancelarConsulta();
-                case "NAO_COMPARECEU" -> a.desistiuConsulta();
-                default -> throw new RegraNegocioException("Acao invalida para consulta: " + acao);
+                case "CONFIRMAR" -> a.confirmarAtendimento();
+                case "INICIAR" -> a.comecarAtendimento();
+                case "CONCLUIR" -> a.concluirAtendimento();
+                case "CANCELAR" -> a.cancelarAtendimento();
+                case "NAO_COMPARECEU" -> a.desistiuAtendimento();
+                default -> throw new RegraNegocioException("Acao invalida para atendimento: " + acao);
             }
         } else {
-            throw new EntityNotFoundException("Consulta nao encontrada: " + id);
+            throw new EntityNotFoundException("Atendimento nao encontrado: " + id);
         }
         return resposta(a);
     }
@@ -158,11 +177,11 @@ public class ConsultaService {
         if (ocupado) {
             throw new AtendimentoIndisponivelException(
                     "O profissional " + profissional.getNome()
-                            + " já possui atendimento em " + horario + ".");
+                            + " jǭ possui atendimento em " + horario + ".");
         }
     }
 
-    private ConsultaResponse resposta(Atendimento a) {
+    private AtendimentoResponse resposta(Atendimento a) {
         String modalidade = modalidadeDe(a);
         Situacao status = a.getSituacao();
         String motivo = null;
@@ -177,6 +196,6 @@ public class ConsultaService {
             prioridade = e.getPrioridade();
             estagio = e.getEstagio().name();
         }
-        return new ConsultaResponse(a.getId(), modalidade, a.getPaciente() == null ? null : a.getPaciente().getCpf(), a.getPaciente() == null ? null : a.getPaciente().getNome(), a.getProfissional() == null ? null : a.getProfissional().getRegistro(), a.getProfissional() == null ? null : a.getProfissional().getNome(), a.getHorario(), a.getObservacoes(), status, motivo, especialidade, prioridade, estagio);
+        return new AtendimentoResponse(a.getId(), modalidade, a.getPaciente() == null ? null : a.getPaciente().getCpf(), a.getPaciente() == null ? null : a.getPaciente().getNome(), a.getProfissional() == null ? null : a.getProfissional().getRegistro(), a.getProfissional() == null ? null : a.getProfissional().getNome(), a.getHorario(), a.getObservacoes(), status, motivo, especialidade, prioridade, estagio);
     }
 }

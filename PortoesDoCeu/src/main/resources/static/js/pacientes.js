@@ -129,8 +129,8 @@
             parametros.append('cpf', cpf);
         }
 
-        const consulta = parametros.toString();
-        return URL_BASE + (consulta ? '?' + consulta : '');
+        const query = parametros.toString();
+        return URL_BASE + (query ? '?' + query : '');
     }
 
     async function carregar() {

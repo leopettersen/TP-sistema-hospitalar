@@ -10,7 +10,7 @@
         const alvo = el(id);
 
         if (alvo) {
-            alvo.textContent = valor == null ? '—' : String(valor);
+            alvo.textContent = valor == null ? '-' : String(valor);
         }
     }
 
@@ -33,21 +33,21 @@
         return dia + '/' + mes + ' ' + hora + ':' + minuto;
     }
 
-    function renderizarProximas(lista) {
-        const corpo = el('corpo-proximas-consultas');
+    function renderizarProximos(lista) {
+        const corpo = el('corpo-proximos-atendimentos');
         corpo.innerHTML = '';
 
         if (!lista || !lista.length) {
-            corpo.innerHTML = '<tr><td colspan="3" class="texto-vazio">Nenhuma consulta agendada.</td></tr>';
+            corpo.innerHTML = '<tr><td colspan="3" class="texto-vazio">Nenhum atendimento agendado.</td></tr>';
             return;
         }
 
-        lista.forEach(function (consulta) {
+        lista.forEach(function (atendimento) {
             const tr = document.createElement('tr');
             tr.innerHTML =
-                '<td>' + Api.escapeHtml(formatarHorario(consulta.horario)) + '</td>' +
-                '<td>' + Api.escapeHtml(consulta.nomePaciente || '') + '</td>' +
-                '<td>' + Api.escapeHtml(consulta.nomeProfissional || '') + '</td>';
+                '<td>' + Api.escapeHtml(formatarHorario(atendimento.horario)) + '</td>' +
+                '<td>' + Api.escapeHtml(atendimento.nomePaciente || '') + '</td>' +
+                '<td>' + Api.escapeHtml(atendimento.nomeProfissional || '') + '</td>';
             corpo.appendChild(tr);
         });
     }
@@ -62,14 +62,14 @@
 
             texto('indicador-pacientes', dados.pacientes);
             texto('indicador-profissionais', dados.profissionais);
-            texto('indicador-consultas', dados.consultasAgendadas);
+            texto('indicador-atendimentos', dados.atendimentosAgendados);
             texto('indicador-internacoes', dados.internacoesAtivas);
             texto('indicador-quartos', dados.quartosDisponiveis);
             texto('indicador-procedimentos', dados.procedimentosPorStatus
                 ? (dados.procedimentosPorStatus.AGENDADO || 0)
                 : 0);
 
-            renderizarProximas(dados.proximasConsultas);
+            renderizarProximos(dados.proximosAtendimentos);
             Api.limparMensagem(MSG);
         } catch (erro) {
             Api.mostrarMensagem(MSG, erro.message, 'erro');

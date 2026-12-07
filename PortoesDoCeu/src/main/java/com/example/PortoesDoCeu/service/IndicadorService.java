@@ -8,7 +8,7 @@ import java.util.Map;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
-import com.example.PortoesDoCeu.dto.response.ConsultaResponse;
+import com.example.PortoesDoCeu.dto.response.AtendimentoResponse;
 import com.example.PortoesDoCeu.dto.response.IndicadoresResponse;
 import com.example.PortoesDoCeu.dto.response.InternacaoResponse;
 import com.example.PortoesDoCeu.dto.response.ProcedimentoResponse;
@@ -24,17 +24,17 @@ public class IndicadorService {
 
     private final PacienteService pacientes;
     private final ProfissionalService profissionais;
-    private final ConsultaService consultas;
+    private final AtendimentoService atendimentos;
     private final InternacaoService internacoes;
     private final QuartoService quartos;
     private final ProcedimentoService procedimentos;
 
     public IndicadorService(PacienteService pacientes, ProfissionalService profissionais,
-            ConsultaService consultas, InternacaoService internacoes, QuartoService quartos,
+            AtendimentoService atendimentos, InternacaoService internacoes, QuartoService quartos,
             ProcedimentoService procedimentos) {
         this.pacientes = pacientes;
         this.profissionais = profissionais;
-        this.consultas = consultas;
+        this.atendimentos = atendimentos;
         this.internacoes = internacoes;
         this.quartos = quartos;
         this.procedimentos = procedimentos;
@@ -55,23 +55,23 @@ public class IndicadorService {
             }
         }
 
-        List<ConsultaResponse> listaConsultas = consultas.listar(null, null, de, ate, null, null);
-        Map<String, Long> consultasPorStatus = new LinkedHashMap<>();
+        List<AtendimentoResponse> listaAtendimentos = atendimentos.listar(null, null, de, ate, null, null);
+        Map<String, Long> atendimentosPorStatus = new LinkedHashMap<>();
         Map<String, Long> emergenciasPorEstagio = new LinkedHashMap<>();
-        long consultasAgendadas = 0;
+        long atendimentosAgendados = 0;
 
-        for (ConsultaResponse consulta : listaConsultas) {
-            if ("EMERGENCIA".equals(consulta.modalidade())) {
-                String estagio = consulta.estagioEmergencia() == null ? "AGUARDANDO" : consulta.estagioEmergencia();
+        for (AtendimentoResponse atendimento : listaAtendimentos) {
+            if ("EMERGENCIA".equals(atendimento.modalidade())) {
+                String estagio = atendimento.estagioEmergencia() == null ? "AGUARDANDO" : atendimento.estagioEmergencia();
                 emergenciasPorEstagio.merge(estagio, 1L, Long::sum);
                 continue;
             }
 
-            String status = consulta.status() == null ? "AGENDADO" : consulta.status().name();
-            consultasPorStatus.merge(status, 1L, Long::sum);
+            String status = atendimento.status() == null ? "AGENDADO" : atendimento.status().name();
+            atendimentosPorStatus.merge(status, 1L, Long::sum);
 
             if (status.equals("AGENDADO") || status.equals("CONFIRMADO")) {
-                consultasAgendadas++;
+                atendimentosAgendados++;
             }
         }
 
@@ -107,11 +107,11 @@ public class IndicadorService {
         }
 
         LocalDateTime agora = LocalDateTime.now();
-        List<ConsultaResponse> proximasConsultas = consultas.listar(null, null, agora, null, null, null).stream()
-                .filter(consulta -> "ROTINA".equals(consulta.modalidade())
-                        || "ESPECIALIZADA".equals(consulta.modalidade()))
-                .filter(consulta -> consulta.status() == Situacao.AGENDADO
-                        || consulta.status() == Situacao.CONFIRMADO)
+        List<AtendimentoResponse> proximosAtendimentos = atendimentos.listar(null, null, agora, null, null, null).stream()
+                .filter(atendimento -> "ROTINA".equals(atendimento.modalidade())
+                        || "ESPECIALIZADA".equals(atendimento.modalidade()))
+                .filter(atendimento -> atendimento.status() == Situacao.AGENDADO
+                        || atendimento.status() == Situacao.CONFIRMADO)
                 .limit(LIMITE_PROXIMAS)
                 .toList();
 
@@ -119,8 +119,8 @@ public class IndicadorService {
                 totalPacientes,
                 listaProfissionais.size(),
                 profissionaisPorCategoria,
-                consultasAgendadas,
-                consultasPorStatus,
+                atendimentosAgendados,
+                atendimentosPorStatus,
                 emergenciasPorEstagio,
                 internacoesAtivas,
                 quartosPorSituacao,
@@ -128,6 +128,6 @@ public class IndicadorService {
                 quartosOcupados,
                 leitosDisponiveis,
                 procedimentosPorStatus,
-                proximasConsultas);
+                proximosAtendimentos);
     }
 }

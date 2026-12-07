@@ -30,14 +30,14 @@
     margin-bottom: 8px;
 }
 
-.container-consultas {
+.container-atendimentos {
     max-width: 1100px;
     margin: 0 auto;
     padding: 40px 9% 85px;
     text-align: center;
 }
 
-.container-consultas h2 {
+.container-atendimentos h2 {
     max-width: 700px;
     margin: 0 auto 40px;
     color: #252525;
@@ -46,7 +46,7 @@
     font-weight: normal;
 }
 
-.consulta-table {
+.atendimento-table {
     width: 100%;
     background-color: #ffffff;
     border: 1px solid #e5e5e5;
@@ -55,27 +55,27 @@
     border-spacing: 0;
 }
 
-.consulta-table th,
-.consulta-table td {
+.atendimento-table th,
+.atendimento-table td {
     padding: 12px;
     text-align: center;
     border-right: 1px solid #e0e0e0;
     border-bottom: 1px solid #e0e0e0;
 }
 
-.consulta-header,
-.consulta-table thead th {
+.atendimento-header,
+.atendimento-table thead th {
     background-color: #005409;
     color: white;
     font-size: 13px;
     font-weight: bold;
 }
 
-.consulta-table th:last-child,
-.consulta-table td:last-child {
+.atendimento-table th:last-child,
+.atendimento-table td:last-child {
     border-right: none;
 }
 
-.consulta-table tr:last-child td {
+.atendimento-table tr:last-child td {
     border-bottom: none;
 }

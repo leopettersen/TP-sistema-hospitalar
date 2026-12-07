@@ -7,8 +7,8 @@ public record IndicadoresResponse(
         long pacientes,
         long profissionais,
         Map<String, Long> profissionaisPorCategoria,
-        long consultasAgendadas,
-        Map<String, Long> consultasPorStatus,
+        long atendimentosAgendados,
+        Map<String, Long> atendimentosPorStatus,
         Map<String, Long> emergenciasPorEstagio,
         long internacoesAtivas,
         Map<String, Long> quartosPorSituacao,
@@ -16,5 +16,5 @@ public record IndicadoresResponse(
         long quartosOcupados,
         long leitosDisponiveis,
         Map<String, Long> procedimentosPorStatus,
-        List<ConsultaResponse> proximasConsultas) {
+        List<AtendimentoResponse> proximosAtendimentos) {
 }

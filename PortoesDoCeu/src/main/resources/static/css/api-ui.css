@@ -95,7 +95,7 @@
     margin: 0 0 1rem 0;
 }
 
-.consulta-agenda {
+.atendimento-agenda {
     display: block;
     padding: 0.2rem 0.3rem;
     border-radius: 4px;
@@ -107,13 +107,13 @@
     word-break: break-word;
 }
 
-.consulta-agenda .profissional {
+.atendimento-agenda .profissional {
     display: block;
     color: #4d6b53;
     font-size: 0.68rem;
 }
 
-.consulta-agenda.concluida {
+.atendimento-agenda.concluida {
     background-color: #eceff1;
     color: #607d8b;
 }
