@@ -4,6 +4,8 @@ import java.time.LocalDateTime;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.stream.Collectors;
+import java.util.stream.Stream;
 
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -16,6 +18,7 @@ import com.example.PortoesDoCeu.dto.response.ProfissionalResponse;
 import com.example.PortoesDoCeu.dto.response.QuartoResponse;
 import com.example.PortoesDoCeu.model.enums.Situacao;
 import com.example.PortoesDoCeu.model.enums.SituacaoQuarto;
+import com.example.PortoesDoCeu.model.interfaces.Indicador;
 
 @Service
 public class IndicadorService {
@@ -59,6 +62,7 @@ public class IndicadorService {
         Map<String, Long> atendimentosPorStatus = new LinkedHashMap<>();
         Map<String, Long> emergenciasPorEstagio = new LinkedHashMap<>();
         long atendimentosAgendados = 0;
+        long atendimentosRealizados = 0;
 
         for (AtendimentoResponse atendimento : listaAtendimentos) {
             if ("EMERGENCIA".equals(atendimento.modalidade())) {
@@ -72,6 +76,9 @@ public class IndicadorService {
 
             if (status.equals("AGENDADO") || status.equals("CONFIRMADO")) {
                 atendimentosAgendados++;
+            }
+            if (status.equals("CONCLUIDO")) {
+                atendimentosRealizados++;
             }
         }
 
@@ -106,6 +113,21 @@ public class IndicadorService {
             procedimentosPorStatus.merge(procedimento.status().name(), 1L, Long::sum);
         }
 
+        Indicador<List<AtendimentoResponse>, Map<String, Long>> porModalidadeAtendimento = lista -> lista.stream()
+                .collect(Collectors.groupingBy(AtendimentoResponse::modalidade, LinkedHashMap::new, Collectors.counting()));
+        Map<String, Long> atendimentosPorModalidade = new LinkedHashMap<>(porModalidadeAtendimento.calcular(listaAtendimentos));
+        atendimentosPorModalidade.put("PROCEDIMENTO", (long) listaProcedimentos.size());
+        atendimentosPorModalidade.put("INTERNACAO", (long) listaInternacoes.size());
+
+        Indicador<List<AtendimentoResponse>, Map<String, Long>> porProfissionalAtendimento = lista -> lista.stream()
+                .filter(a -> a.nomeProfissional() != null && !a.nomeProfissional().isBlank())
+                .collect(Collectors.groupingBy(AtendimentoResponse::nomeProfissional, LinkedHashMap::new, Collectors.counting()));
+        Indicador<List<ProcedimentoResponse>, Map<String, Long>> porProfissionalProcedimento = lista -> lista.stream()
+                .filter(p -> p.nomeCirurgiao() != null && !p.nomeCirurgiao().isBlank())
+                .collect(Collectors.groupingBy(ProcedimentoResponse::nomeCirurgiao, LinkedHashMap::new, Collectors.counting()));
+        Map<String, Long> atendimentosPorProfissional = new LinkedHashMap<>(porProfissionalAtendimento.calcular(listaAtendimentos));
+        porProfissionalProcedimento.calcular(listaProcedimentos).forEach((k, v) -> atendimentosPorProfissional.merge(k, v, Long::sum));
+
         LocalDateTime agora = LocalDateTime.now();
         List<AtendimentoResponse> proximosAtendimentos = atendimentos.listar(null, null, agora, null, null, null).stream()
                 .filter(atendimento -> "ROTINA".equals(atendimento.modalidade())
@@ -120,7 +142,10 @@ public class IndicadorService {
                 listaProfissionais.size(),
                 profissionaisPorCategoria,
                 atendimentosAgendados,
+                atendimentosRealizados,
                 atendimentosPorStatus,
+                atendimentosPorModalidade,
+                atendimentosPorProfissional,
                 emergenciasPorEstagio,
                 internacoesAtivas,
                 quartosPorSituacao,

@@ -64,7 +64,7 @@ O profissional informado deve ser um cirurgiÃ£o e a `tipoCirurgia` deve corres
 
 ## Indicadores
 - `GET /indicadores?de=2026-12-01T00:00:00&ate=2026-12-31T23:59:59` â€” retorna contagens agregadas para o dashboard. `de`/`ate` sÃ£o opcionais e filtram atendimentos, emergÃªncias, procedimentos e internaÃ§Ãµes pelo horÃ¡rio de entrada.
-- Campos: `pacientes`, `profissionais`, `profissionaisPorCategoria`, `atendimentosAgendados` (AGENDADA + CONFIRMADA), `atendimentosPorStatus`, `emergenciasPorEstagio`, `internacoesAtivas`, `quartosPorSituacao`, `quartosDisponiveis`, `leitosDisponiveis`, `procedimentosPorStatus` e `proximosAtendimentos` (atÃ© 5, de agora em diante).
+- Campos: `pacientes`, `profissionais`, `profissionaisPorCategoria`, `atendimentosAgendados`, `atendimentosRealizados`, `atendimentosPorStatus`, `atendimentosPorModalidade`, `atendimentosPorProfissional`, `emergenciasPorEstagio`, `internacoesAtivas`, `quartosPorSituacao`, `quartosDisponiveis`, `quartosOcupados`, `leitosDisponiveis`, `procedimentosPorStatus` e `proximosAtendimentos` (ate 5, de agora em diante).
 
 Exemplo de resposta:
 ```json
