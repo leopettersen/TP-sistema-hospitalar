@@ -41,14 +41,20 @@ public class SalaCirurgica {
             throw new IllegalArgumentException("O período é obrigatório.");
         }
 
-        boolean conflito = reservas.stream()
-                .anyMatch(reserva -> reserva.getPeriodo().sobrepoe(periodo));
-
-        if (conflito) {
+        if (!estaLivre(periodo)) {
             throw new IllegalStateException("A sala já está reservada nesse período.");
         }
 
         reservas.add(new ReservaCirurgica(this, periodo));
+    }
+
+    public boolean estaLivre(Periodo periodo) {
+        if (periodo == null) {
+            throw new IllegalArgumentException("O período é obrigatório.");
+        }
+
+        return reservas.stream()
+                .noneMatch(reserva -> reserva.getPeriodo().sobrepoe(periodo));
     }
 
     public void cancelarReserva(ReservaCirurgica reserva) {
