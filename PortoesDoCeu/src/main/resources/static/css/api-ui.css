@@ -1,0 +1,119 @@
+.mensagem {
+    margin: 1rem 2rem;
+    padding: 0.75rem 1rem;
+    border-radius: 5px;
+    border: 1px solid transparent;
+    font-size: 0.9rem;
+    line-height: 1.4;
+}
+
+.mensagem.sucesso {
+    background-color: #e6f4ea;
+    border-color: #b7e0c0;
+    color: #1e6b2f;
+}
+
+.mensagem.erro {
+    background-color: #fdecea;
+    border-color: #f5c2bd;
+    color: #8a1c13;
+}
+
+.form-cadastro-modal .mensagem {
+    margin: 0;
+}
+
+.oculto {
+    display: none !important;
+}
+
+.acoes-tabela {
+    display: flex;
+    gap: 0.5rem;
+    flex-wrap: wrap;
+}
+
+.btn-acao {
+    padding: 0.35rem 0.75rem;
+    border: none;
+    border-radius: 5px;
+    cursor: pointer;
+    font-size: 0.8rem;
+    font-weight: bold;
+    color: #ffffff;
+    transition: background-color 0.2s;
+}
+
+.btn-ver {
+    background-color: #3d5a80;
+}
+
+.btn-ver:hover {
+    background-color: #2f4664;
+}
+
+.btn-editar {
+    background-color: #b8860b;
+}
+
+.btn-editar:hover {
+    background-color: #966d09;
+}
+
+.btn-excluir {
+    background-color: #b02a1f;
+}
+
+.btn-excluir:hover {
+    background-color: #8d2119;
+}
+
+.texto-vazio {
+    text-align: center;
+    color: #777;
+    font-style: italic;
+}
+
+.form-cadastro-modal select,
+.form-cadastro-modal textarea {
+    padding: 0.625rem 0.75rem;
+    border: 1px solid #ccc;
+    border-radius: 5px;
+    font-size: 0.9rem;
+    font-family: inherit;
+    background-color: #ffffff;
+}
+
+.form-cadastro-modal select:focus,
+.form-cadastro-modal textarea:focus {
+    outline: none;
+    border-color: #005409;
+}
+
+.calendario-div .mensagem {
+    width: 100%;
+    margin: 0 0 1rem 0;
+}
+
+.consulta-agenda {
+    display: block;
+    padding: 0.2rem 0.3rem;
+    border-radius: 4px;
+    background-color: #e6f4ea;
+    color: #1e6b2f;
+    font-size: 0.75rem;
+    line-height: 1.3;
+    margin-bottom: 0.2rem;
+    word-break: break-word;
+}
+
+.consulta-agenda .profissional {
+    display: block;
+    color: #4d6b53;
+    font-size: 0.68rem;
+}
+
+.consulta-agenda.concluida {
+    background-color: #eceff1;
+    color: #607d8b;
+}

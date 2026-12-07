@@ -5,13 +5,13 @@ public enum EstagioEmergencia {
     INICIADO,
     CONCLUIDO;
 
-    // Mesmo padrão do StatusConsulta: o enum diz para onde pode ir
     public boolean podeMudarPara(EstagioEmergencia destino) {
         if (this == AGUARDANDO) {
             return destino == INICIADO;
-        } else if (this == INICIADO) {
+        }
+        if (this == INICIADO) {
             return destino == CONCLUIDO;
         }
-        return false; // CONCLUIDO é final
+        return false;
     }
 }

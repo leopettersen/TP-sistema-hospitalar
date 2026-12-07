@@ -1,14 +1,17 @@
 package com.example.PortoesDoCeu.repository;
 
-import com.example.PortoesDoCeu.model.Emergencia;
-
+import java.util.List;
 import java.util.UUID;
 
 import org.springframework.data.jpa.repository.JpaRepository;
 
-/* repository eh pra permitir a ORM (que eh para manipular infos no BD sem usar query)
-fornece metodos como:
-save() -> salva ou atualiza um paciente
-deleteById()-> remove um paciente pelo ID*/
+import com.example.PortoesDoCeu.model.Emergencia;
+import com.example.PortoesDoCeu.model.enums.EstagioEmergencia;
+import com.example.PortoesDoCeu.model.enums.Prioridade;
+
 public interface EmergenciaRepository extends JpaRepository<Emergencia, UUID> {
+
+    List<Emergencia> findByEstagio(EstagioEmergencia estagio);
+
+    List<Emergencia> findByPrioridade(Prioridade prioridade);
 }

@@ -3,14 +3,20 @@ package com.example.PortoesDoCeu.model;
 
 import java.util.UUID;
 
-import jakarta.persistence.*;
+import jakarta.persistence.DiscriminatorColumn;
+import jakarta.persistence.DiscriminatorType;
+import jakarta.persistence.Entity;
+import jakarta.persistence.Id;
+import jakarta.persistence.Inheritance;
+import jakarta.persistence.InheritanceType;
+import jakarta.persistence.Table;
 
 @Entity
 @Table(name = "profissional")
 @Inheritance(strategy = InheritanceType.SINGLE_TABLE)
 @DiscriminatorColumn(
-    name = "tipo_profissional",
-    discriminatorType = DiscriminatorType.STRING
+        name = "tipo_profissional",
+        discriminatorType = DiscriminatorType.STRING
 )
 public abstract class Profissional {
 
@@ -34,13 +40,13 @@ public abstract class Profissional {
 
         if (registro == null || registro.isBlank()) {
             throw new IllegalArgumentException(
-                "O registro profissional é obrigatório."
+                    "O registro profissional é obrigatório."
             );
         }
 
         if (nome == null || nome.isBlank()) {
             throw new IllegalArgumentException(
-                "O nome é obrigatório."
+                    "O nome é obrigatório."
             );
         }
 

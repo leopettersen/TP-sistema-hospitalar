@@ -1,4 +1,3 @@
-
 package com.example.PortoesDoCeu.model;
 
 import java.time.LocalDateTime;
@@ -6,21 +5,16 @@ import java.time.LocalDateTime;
 import com.example.PortoesDoCeu.model.enums.StatusProcedimento;
 import com.example.PortoesDoCeu.model.enums.TipoCirurgia;
 
-import jakarta.persistence.Column;
-import jakarta.persistence.DiscriminatorValue;
 import jakarta.persistence.Entity;
 import jakarta.persistence.EnumType;
 import jakarta.persistence.Enumerated;
 
 @Entity
-@DiscriminatorValue("PROCEDIMENTO_CIRURGICO")
 public class ProcedimentoCirurgico extends Atendimento {
 
-    @Column(nullable = false)
     private String descricao;
 
     @Enumerated(EnumType.STRING)
-    @Column(nullable = false)
     private TipoCirurgia tipoCirurgia;
 
     private String observacoesPreOperatorias;
@@ -32,22 +26,19 @@ public class ProcedimentoCirurgico extends Atendimento {
     private LocalDateTime dataHoraEfetivaFim;
 
     @Enumerated(EnumType.STRING)
-    @Column(nullable = false)
     private StatusProcedimento status = StatusProcedimento.AGENDADO;
 
-    // Construtor vazio exigido pelo JPA
     protected ProcedimentoCirurgico() {
         super();
     }
 
-    // Construtor com os dados do procedimento
     public ProcedimentoCirurgico(
             Paciente paciente,
             Cirurgiao cirurgiao,
             String descricao,
             TipoCirurgia tipoCirurgia,
-            LocalDateTime dataHoraPrevista
-    ) {
+            LocalDateTime dataHoraPrevista) {
+
         super(null, paciente, cirurgiao, null, dataHoraPrevista);
 
         if (paciente == null) {
@@ -75,16 +66,11 @@ public class ProcedimentoCirurgico extends Atendimento {
         this.status = StatusProcedimento.AGENDADO;
     }
 
-    // Agenda ou atualiza a data prevista
     public void agendar(LocalDateTime dataHoraPrevista) {
-
-        if (status == StatusProcedimento.CANCELADO ||
-                status == StatusProcedimento.CONCLUIDO ||
-                status == StatusProcedimento.EM_ANDAMENTO) {
-
-            throw new IllegalStateException(
-                    "Não é possível agendar novamente este procedimento."
-            );
+        if (status == StatusProcedimento.CANCELADO
+                || status == StatusProcedimento.CONCLUIDO
+                || status == StatusProcedimento.EM_ANDAMENTO) {
+            throw new IllegalStateException("Não é possível agendar novamente este procedimento.");
         }
 
         if (dataHoraPrevista == null) {
@@ -95,52 +81,36 @@ public class ProcedimentoCirurgico extends Atendimento {
         status = StatusProcedimento.AGENDADO;
     }
 
-    // Inicia o procedimento
     public void iniciar() {
-
         if (status != StatusProcedimento.AGENDADO) {
-            throw new IllegalStateException(
-                    "Somente procedimentos agendados podem ser iniciados."
-            );
+            throw new IllegalStateException("Somente procedimentos agendados podem ser iniciados.");
         }
 
         dataHoraEfetivaInicio = LocalDateTime.now();
         status = StatusProcedimento.EM_ANDAMENTO;
     }
 
-    // Conclui o procedimento
     public void concluir() {
-
         if (status != StatusProcedimento.EM_ANDAMENTO) {
-            throw new IllegalStateException(
-                    "Não é possível concluir um procedimento que não foi iniciado."
-            );
+            throw new IllegalStateException("Não é possível concluir um procedimento que não foi iniciado.");
         }
 
         dataHoraEfetivaFim = LocalDateTime.now();
 
         if (dataHoraEfetivaFim.isBefore(dataHoraEfetivaInicio)) {
-            throw new IllegalStateException(
-                    "A data de conclusão não pode ser anterior ao início."
-            );
+            throw new IllegalStateException("A data de conclusão não pode ser anterior ao início.");
         }
 
         status = StatusProcedimento.CONCLUIDO;
     }
 
-    // Cancela o procedimento
     public void cancelar() {
-
         if (status != StatusProcedimento.AGENDADO) {
-            throw new IllegalStateException(
-                    "Somente procedimentos agendados podem ser cancelados."
-            );
+            throw new IllegalStateException("Somente procedimentos agendados podem ser cancelados.");
         }
 
         status = StatusProcedimento.CANCELADO;
     }
-
-    // Getters e setters
 
     public String getDescricao() {
         return descricao;

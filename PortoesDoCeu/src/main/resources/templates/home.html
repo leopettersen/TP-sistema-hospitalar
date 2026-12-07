@@ -8,6 +8,7 @@
     <link rel="icon" type="image/png" th:href="@{/images/logo-sem-texto.png}">
     <link rel="stylesheet" th:href="@{/css/style.css}">
     <link rel="stylesheet" th:href="@{/css/home.css}">
+    <link rel="stylesheet" th:href="@{/css/api-ui.css}">
 </head>
 
 <body>
@@ -17,34 +18,32 @@
         <div class="main">
             <header th:replace="~{fragments/header}"></header>
 
+            <div id="mensagem-home" class="mensagem oculto"></div>
+
             <div class="container-info">
                 <div class="info-box">
                     <h2>Pacientes</h2>
-                    <!--<p th:text="${pacientes.size()}"></p>-->
-                    <p>34</p>
+                    <p id="indicador-pacientes">—</p>
                 </div>
                 <div class="info-box">
                     <h2>Profissionais</h2>
-                    <!--<p th:text="${profissionais.size()}"></p>-->
-                    <p>12</p>
+                    <p id="indicador-profissionais">—</p>
                 </div>
                 <div class="info-box">
                     <h2>Consultas Agendadas</h2>
-                    <!--<p th:text="${consultas.size()}"></p>-->
-                    <p>20</p>
+                    <p id="indicador-consultas">—</p>
                 </div>
                 <div class="info-box">
                     <h2>Internações</h2>
-                    <!--<p th:text="${internacoes.size()}"></p>-->
-                    <p>5</p>
+                    <p id="indicador-internacoes">—</p>
                 </div>
                 <div class="info-box">
                     <h2>Quartos Disponíveis</h2>
-                    <!--<p th:text="${quartosDisponiveis.size()}"></p>-->
-                    <p>15</p>
+                    <p id="indicador-quartos">—</p>
                 </div>
                 <div class="info-box">
-                    <h2></h2>
+                    <h2>Procedimentos Agendados</h2>
+                    <p id="indicador-procedimentos">—</p>
                 </div>
             </div>
 
@@ -57,28 +56,14 @@
                         <th>Paciente</th>
                         <th>Profissional</th>
                     </thead>
-                    <tbody>
-                        <tr>
-                            <td>08:00</td>
-                            <td>João Silva</td>
-                            <td>Dr. Carlos</td>
-                        </tr>
-                        <tr>
-                            <td>09:30</td>
-                            <td>Maria Souza</td>
-                            <td>Dra. Ana</td>
-                        </tr>
-                        <tr>
-                            <td>11:00</td>
-                            <td>Pedro Santos</td>
-                            <td>Dr. Ricardo</td>
-                        </tr>
-                    </tbody>
+                    <tbody id="corpo-proximas-consultas"></tbody>
                 </table>
             </div>
         </div>
     </div>
+    <script th:src="@{/js/api.js}"></script>
+    <script th:src="@{/js/header.js}"></script>
+    <script th:src="@{/js/home.js}"></script>
 </body>
-<script th:src="@{/js/header.js}"></script>
 
 </html>

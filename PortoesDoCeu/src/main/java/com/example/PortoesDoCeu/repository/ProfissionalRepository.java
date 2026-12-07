@@ -7,10 +7,10 @@ import java.util.Optional;
 import org.springframework.data.jpa.repository.JpaRepository;
 import org.springframework.data.jpa.repository.Query;
 
-import com.example.PortoesDoCeu.model.Profissional;
-import com.example.PortoesDoCeu.model.MedicoClinicoGeral;
-import com.example.PortoesDoCeu.model.MedicoEspecialista;
 import com.example.PortoesDoCeu.model.Cirurgiao;
+import com.example.PortoesDoCeu.model.Clinico;
+import com.example.PortoesDoCeu.model.Especialista;
+import com.example.PortoesDoCeu.model.Profissional;
 
 public interface ProfissionalRepository
         extends JpaRepository<Profissional, String> {
@@ -22,12 +22,12 @@ public interface ProfissionalRepository
     );
 
     @Query("SELECT p FROM Profissional p "
-         + "WHERE TYPE(p) = MedicoClinicoGeral")
-    List<MedicoClinicoGeral> buscarClinicosGerais();
+         + "WHERE TYPE(p) = Clinico")
+    List<Clinico> buscarClinicos();
 
     @Query("SELECT p FROM Profissional p "
-         + "WHERE TYPE(p) = MedicoEspecialista")
-    List<MedicoEspecialista> buscarEspecialistas();
+         + "WHERE TYPE(p) = Especialista")
+    List<Especialista> buscarEspecialistas();
 
     @Query("SELECT p FROM Profissional p "
          + "WHERE TYPE(p) = Cirurgiao")

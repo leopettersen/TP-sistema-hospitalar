@@ -8,6 +8,7 @@
     <link rel="icon" type="image/png" th:href="@{/images/logo-sem-texto.png}">
     <link rel="stylesheet" th:href="@{/css/style.css}">
     <link rel="stylesheet" th:href="@{/css/profissionais.css}">
+    <link rel="stylesheet" th:href="@{/css/api-ui.css}">
 </head>
 
 <body>
@@ -17,10 +18,33 @@
         <div class="main">
             <header th:replace="~{fragments/header}"></header>
 
+            <div id="mensagem-profissionais" class="mensagem oculto"></div>
+
             <div class="acoes-profissionais">
                 <div class="filtros-profissionais">
                     <input type="text" id="filtro-nome" name="filtro-nome" placeholder="Buscar por nome">
                     <input type="text" id="filtro-registro" name="filtro-registro" placeholder="Buscar por registro">
+                    <select id="filtro-categoria" name="filtro-categoria">
+                        <option value="">Todas as categorias</option>
+                        <option value="CLINICO">Clínico</option>
+                        <option value="ESPECIALISTA">Especialista</option>
+                        <option value="CIRURGIAO">Cirurgião</option>
+                    </select>
+                    <input type="text" id="filtro-especialidade" name="filtro-especialidade"
+                        placeholder="Buscar por especialidade" class="oculto">
+                    <select id="filtro-area" name="filtro-area" class="oculto">
+                        <option value="">Todas as áreas</option>
+                        <option value="GERAL">Geral</option>
+                        <option value="CARDIACA">Cardíaca</option>
+                        <option value="NEUROLOGICA">Neurológica</option>
+                        <option value="ORTOPEDICA">Ortopédica</option>
+                        <option value="PEDIATRICA">Pediátrica</option>
+                        <option value="OFTALMOLOGICA">Oftalmológica</option>
+                        <option value="UROLOGICA">Urológica</option>
+                        <option value="GINECOLOGICA">Ginecológica</option>
+                        <option value="VASCULAR">Vascular</option>
+                        <option value="PLASTICA">Plástica</option>
+                    </select>
                     <button type="button" class="btn-filtrar">Filtrar</button>
                 </div>
                 <div id="botoes">
@@ -40,20 +64,7 @@
                                 <th>Ações</th>
                             </tr>
                         </thead>
-                        <tbody>
-                            <tr>
-                                <td>Dr. João</td>
-                                <td>CRM 12345</td>
-                                <td>Cardiologia</td>
-                                <td>Ver | Editar</td>
-                            </tr>
-                            <tr>
-                                <td>Dra. Ana</td>
-                                <td>CRM 54321</td>
-                                <td>Neurologia</td>
-                                <td>Ver | Editar</td>
-                            </tr>
-                        </tbody>
+                        <tbody id="corpo-profissionais"></tbody>
                     </table>
                 </div>
             </section>
@@ -64,18 +75,38 @@
     <div id="modal-cadastro-profissional" class="modal-backdrop">
         <div class="modal">
             <div class="modal-header">
-                <h2>Cadastro de Profissional</h2>
+                <h2 id="titulo-modal-profissional">Cadastro de Profissional</h2>
                 <button type="button" id="btn-fechar-modal-profissional" class="btn-fechar-modal">&times;</button>
             </div>
-            <form th:action="@{/}" method="get" class="form-cadastro-modal">
+            <form id="form-profissional" class="form-cadastro-modal">
+                <div id="mensagem-modal-profissional" class="mensagem oculto"></div>
                 <input type="text" id="nome" name="nome" placeholder="Nome" required>
                 <input type="text" id="registro" name="registro" placeholder="Registro" required>
-                <input type="text" id="especialidade" name="especialidade" placeholder="Especialidade" required>
+                <select id="categoria" name="categoria" required>
+                    <option value="">Categoria</option>
+                    <option value="CLINICO">Clínico</option>
+                    <option value="ESPECIALISTA">Especialista</option>
+                    <option value="CIRURGIAO">Cirurgião</option>
+                </select>
+                <input type="text" id="especialidade" name="especialidade" placeholder="Especialidade" class="oculto">
+                <select id="areaCirurgica" name="areaCirurgica" class="oculto">
+                    <option value="">Área cirúrgica</option>
+                    <option value="GERAL">Geral</option>
+                    <option value="CARDIACA">Cardíaca</option>
+                    <option value="NEUROLOGICA">Neurológica</option>
+                    <option value="ORTOPEDICA">Ortopédica</option>
+                    <option value="PEDIATRICA">Pediátrica</option>
+                    <option value="OFTALMOLOGICA">Oftalmológica</option>
+                    <option value="UROLOGICA">Urológica</option>
+                    <option value="GINECOLOGICA">Ginecológica</option>
+                    <option value="VASCULAR">Vascular</option>
+                    <option value="PLASTICA">Plástica</option>
+                </select>
                 <input type="text" id="telefone" name="telefone" placeholder="Telefone" required>
                 <input type="email" id="email" name="email" placeholder="Email" required>
                 <div class="modal-botoes">
                     <button type="button" id="btn-cancelar-modal-profissional" class="btn-cancelar">Cancelar</button>
-                    <button type="submit" class="btn-cadastrar">Cadastrar</button>
+                    <button type="submit" id="btn-salvar-profissional" class="btn-cadastrar">Cadastrar</button>
                 </div>
             </form>
         </div>
@@ -85,23 +116,43 @@
     <div id="modal-cadastro-consulta" class="modal-backdrop">
         <div class="modal">
             <div class="modal-header">
-                <h2>Cadastro de Consulta</h2>
+                <h2 id="titulo-modal-consulta">Cadastro de Consulta</h2>
                 <button type="button" id="btn-fechar-modal-consulta" class="btn-fechar-modal">&times;</button>
             </div>
-            <form th:action="@{/}" method="get" class="form-cadastro-modal">
-                <input type="text" id="nomeProfissional" name="nomeProfissional" placeholder="nome Profissional" required>
-                <input type="text" id="nomePaciente" name="nomePaciente" placeholder="nome Paciente" required>
-                <input type="text" id="obs" name="obs" placeholder="observacoes" required>
-                <input type="datetime-local" id="horario" name="horario" placeholder="" required>
-                <input type="text" id="motivo" name="motivo" placeholder="motivo" required>
+            <form id="form-consulta" class="form-cadastro-modal">
+                <div id="mensagem-modal-consulta" class="mensagem oculto"></div>
+                <select id="cpfPaciente" name="cpfPaciente" required>
+                    <option value="">Paciente</option>
+                </select>
+                <select id="registroProfissional" name="registroProfissional" required>
+                    <option value="">Profissional</option>
+                </select>
+                <select id="modalidade" name="modalidade" required>
+                    <option value="">Modalidade</option>
+                    <option value="ROTINA">Rotina</option>
+                    <option value="ESPECIALIZADA">Especializada</option>
+                    <option value="EMERGENCIA">Emergência</option>
+                </select>
+                <input type="text" id="especialidadeConsulta" name="especialidade" placeholder="Especialidade" class="oculto">
+                <select id="prioridade" name="prioridade" class="oculto">
+                    <option value="">Prioridade</option>
+                    <option value="BAIXA">Baixa</option>
+                    <option value="MODERADA">Moderada</option>
+                    <option value="ALTA">Alta</option>
+                    <option value="CRITICA">Crítica</option>
+                </select>
+                <input type="datetime-local" id="horario" name="horario" required>
+                <input type="text" id="obs" name="observacoes" placeholder="Observações">
+                <input type="text" id="motivo" name="motivo" placeholder="Motivo">
                 <div class="modal-botoes">
                     <button type="button" id="btn-cancelar-modal-consulta" class="btn-cancelar">Cancelar</button>
-                    <button type="submit" class="btn-cadastrar">Cadastrar</button>
+                    <button type="submit" id="btn-salvar-consulta" class="btn-cadastrar">Cadastrar</button>
                 </div>
             </form>
         </div>
     </div>
 
+    <script th:src="@{/js/api.js}"></script>
     <script th:src="@{/js/header.js}"></script>
     <script th:src="@{/js/profissionais.js}"></script>
 </body>
