@@ -6,21 +6,14 @@ import java.util.UUID;
 import jakarta.persistence.Entity;
 
 @Entity
-public class ConsultaEspecializada extends Consulta {
+public class Especializada extends Atendimento {
 
     private String especializacao;
 
-    protected ConsultaEspecializada() {
+    protected Especializada() {
     }
 
-    public ConsultaEspecializada(
-            UUID id,
-            Paciente paciente,
-            Profissional profissional,
-            String observacoes,
-            LocalDateTime horario,
-            String especializacao) {
-
+    public Especializada(UUID id, Paciente paciente, Profissional profissional, String observacoes, LocalDateTime horario, String especializacao) {
         super(id, paciente, profissional, observacoes, horario);
         this.especializacao = especializacao;
     }

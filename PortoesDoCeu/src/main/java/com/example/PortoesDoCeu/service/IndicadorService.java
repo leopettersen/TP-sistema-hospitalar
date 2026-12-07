@@ -16,10 +16,9 @@ import com.example.PortoesDoCeu.dto.response.InternacaoResponse;
 import com.example.PortoesDoCeu.dto.response.ProcedimentoResponse;
 import com.example.PortoesDoCeu.dto.response.ProfissionalResponse;
 import com.example.PortoesDoCeu.dto.response.QuartoResponse;
-import com.example.PortoesDoCeu.model.Atendimento;
 import com.example.PortoesDoCeu.model.ProcedimentoCirurgico;
+import com.example.PortoesDoCeu.model.enums.Situacao;
 import com.example.PortoesDoCeu.model.enums.SituacaoQuarto;
-import com.example.PortoesDoCeu.model.enums.StatusConsulta;
 import com.example.PortoesDoCeu.repository.AtendimentoRepository;
 
 @Service
@@ -55,6 +54,7 @@ public class IndicadorService {
 
     @Transactional(readOnly = true)
     public IndicadoresResponse calcular(LocalDateTime de, LocalDateTime ate) {
+
         long totalPacientes = pacientes.listar(null, null).size();
 
         List<ProfissionalResponse> listaProfissionais =
@@ -68,8 +68,7 @@ public class IndicadorService {
         for (ProfissionalResponse profissional : listaProfissionais) {
             if (profissional.categoria() != null) {
                 profissionaisPorCategoria.merge(
-                        profissional.categoria(), 1L, Long::sum
-                );
+                        profissional.categoria(), 1L, Long::sum);
             }
         }
 
@@ -81,6 +80,7 @@ public class IndicadorService {
         long consultasAgendadas = 0;
 
         for (ConsultaResponse consulta : listaConsultas) {
+
             if ("EMERGENCIA".equals(consulta.modalidade())) {
                 String estagio = consulta.estagioEmergencia() == null
                         ? "AGUARDANDO"
@@ -91,12 +91,12 @@ public class IndicadorService {
             }
 
             String status = consulta.status() == null
-                    ? "PENDENTE"
+                    ? "AGENDADO"
                     : consulta.status().name();
 
             consultasPorStatus.merge(status, 1L, Long::sum);
 
-            if (status.equals("AGENDADA") || status.equals("CONFIRMADA")) {
+            if (status.equals("AGENDADO") || status.equals("CONFIRMADO")) {
                 consultasAgendadas++;
             }
         }
@@ -117,9 +117,9 @@ public class IndicadorService {
         long leitosDisponiveis = 0;
 
         for (QuartoResponse quarto : listaQuartos) {
+
             quartosPorSituacao.merge(
-                    quarto.situacao().name(), 1L, Long::sum
-            );
+                    quarto.situacao().name(), 1L, Long::sum);
 
             if (quarto.situacao() == SituacaoQuarto.OCUPADO) {
                 quartosOcupados++;
@@ -143,8 +143,7 @@ public class IndicadorService {
 
         for (ProcedimentoResponse procedimento : listaProcedimentos) {
             procedimentosPorStatus.merge(
-                    procedimento.status().name(), 1L, Long::sum
-            );
+                    procedimento.status().name(), 1L, Long::sum);
         }
 
         LocalDateTime agora = LocalDateTime.now();
@@ -155,8 +154,8 @@ public class IndicadorService {
                                 "ROTINA".equals(consulta.modalidade())
                                         || "ESPECIALIZADA".equals(consulta.modalidade()))
                         .filter(consulta ->
-                                consulta.status() == StatusConsulta.AGENDADA
-                                        || consulta.status() == StatusConsulta.CONFIRMADA)
+                                consulta.status() == Situacao.AGENDADO
+                                        || consulta.status() == Situacao.CONFIRMADO)
                         .limit(LIMITE_PROXIMAS)
                         .toList();
 
