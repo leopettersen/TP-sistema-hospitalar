@@ -3,6 +3,7 @@ package com.example.PortoesDoCeu.model;
 import java.time.LocalDateTime;
 import java.util.UUID;
 
+import com.example.PortoesDoCeu.model.enums.EstagioEmergencia;
 import com.example.PortoesDoCeu.model.enums.StatusConsulta;
 
 import jakarta.persistence.Entity;
@@ -65,6 +66,11 @@ public abstract class Consulta extends Atendimento {
 
     public void desistiuConsulta() {
         transicionarStatus(StatusConsulta.NAO_COMPARECEU);
+    }
+
+    @Override
+    public boolean ocupaAgenda() {
+        return statusConsulta != StatusConsulta.CANCELADA && statusConsulta != StatusConsulta.NAO_COMPARECEU;
     }
 
     public StatusConsulta getStatusConsulta() {

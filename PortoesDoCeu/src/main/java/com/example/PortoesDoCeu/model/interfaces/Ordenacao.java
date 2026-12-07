@@ -1,4 +1,4 @@
-﻿package com.example.PortoesDoCeu.model.interfaces;
+package com.example.PortoesDoCeu.model.interfaces;
 
 import java.util.Comparator;
 
