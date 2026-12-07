@@ -1,54 +1,70 @@
 package com.example.PortoesDoCeu.model;
 
+import com.example.PortoesDoCeu.exception.QuartoSemVagasException;
+import com.example.PortoesDoCeu.model.enums.SituacaoQuarto;
+import com.example.PortoesDoCeu.model.enums.TipoQuarto;
+
+import jakarta.persistence.Column;
 import jakarta.persistence.Entity;
 import jakarta.persistence.EnumType;
 import jakarta.persistence.Enumerated;
 import jakarta.persistence.Id;
-import com.example.PortoesDoCeu.model.enums.SituacaoQuarto;
-import com.example.PortoesDoCeu.model.enums.TipoQuarto;
 
 @Entity
 public class Quarto {
+
     @Id
     private int numero;
 
+    @Column(name = "capacidade_maxima", nullable = false)
     private int capacidadeMaxima;
+
+    @Column(name = "ocupacao_atual", nullable = false)
+    private int ocupacaoAtual;
 
     private Integer andar;
 
+    /*
+     * Este campo guarda apenas situações administrativas do quarto
+     * (limpeza/manutenção). LIVRE e OCUPADO são calculados pela ocupação.
+     * O nome da coluna é mantido para preservar o esquema já utilizado.
+     */
     @Enumerated(EnumType.STRING)
-    private SituacaoQuarto situacao;
+    @Column(name = "situacao")
+    private SituacaoQuarto situacaoOperacional;
 
     @Enumerated(EnumType.STRING)
     private TipoQuarto tipoQuarto;
 
-    public Quarto() {
+    protected Quarto() {
+        this.situacaoOperacional = SituacaoQuarto.LIVRE;
     }
 
     public Quarto(int numero, int capacidadeMaxima, SituacaoQuarto situacao, TipoQuarto tipoQuarto) {
         this(numero, capacidadeMaxima, situacao, tipoQuarto, null);
     }
 
-    public Quarto(int numero, int capacidadeMaxima, SituacaoQuarto situacao, TipoQuarto tipoQuarto, Integer andar) {
-        if (numero <= 0) {
-            throw new IllegalArgumentException("O número do quarto deve ser positivo.");
-        }
-        if (capacidadeMaxima <= 0) {
-            throw new IllegalArgumentException("A capacidade máxima deve ser positiva.");
-        }
+    public Quarto(int numero, int capacidadeMaxima, SituacaoQuarto situacao, TipoQuarto tipoQuarto,
+            Integer andar) {
+        validarNumero(numero);
+        validarCapacidade(capacidadeMaxima);
+
         if (situacao == null) {
             throw new IllegalArgumentException("A situação do quarto é obrigatória.");
+        }
+        if (situacao == SituacaoQuarto.OCUPADO) {
+            throw new IllegalArgumentException(
+                    "A situação OCUPADO é definida automaticamente pela ocupação atual.");
         }
         if (tipoQuarto == null) {
             throw new IllegalArgumentException("O tipo do quarto é obrigatório.");
         }
+        validarAndar(andar);
 
         this.numero = numero;
         this.capacidadeMaxima = capacidadeMaxima;
-        this.situacao = situacao;
-        if (andar != null && andar < 0) {
-            throw new IllegalArgumentException("O andar não pode ser negativo.");
-        }
+        this.ocupacaoAtual = 0;
+        this.situacaoOperacional = situacao;
         this.tipoQuarto = tipoQuarto;
         this.andar = andar;
     }
@@ -61,33 +77,76 @@ public class Quarto {
         return capacidadeMaxima;
     }
 
+    public void setCapacidadeMaxima(int capacidadeMaxima) {
+        validarCapacidade(capacidadeMaxima);
+        if (capacidadeMaxima < ocupacaoAtual) {
+            throw new IllegalArgumentException(
+                    "A capacidade não pode ser menor que a ocupação atual do quarto.");
+        }
+        this.capacidadeMaxima = capacidadeMaxima;
+    }
+
+    public int getOcupacaoAtual() {
+        return ocupacaoAtual;
+    }
+
+    public long getLeitosDisponiveis() {
+        return capacidadeMaxima - ocupacaoAtual;
+    }
+
     public Integer getAndar() {
         return andar;
     }
 
     public void setAndar(Integer andar) {
-        if (andar != null && andar < 0) {
-            throw new IllegalArgumentException("O andar não pode ser negativo.");
-        }
+        validarAndar(andar);
         this.andar = andar;
     }
 
-    public void setCapacidadeMaxima(int capacidadeMaxima) {
-        if (capacidadeMaxima <= 0) {
-            throw new IllegalArgumentException("A capacidade máxima deve ser positiva.");
-        }
-        this.capacidadeMaxima = capacidadeMaxima;
-    }
-
+    /**
+     * Retorna a situação efetiva do quarto. A ocupação determina se ele está
+     * LIVRE ou OCUPADO; limpeza e manutenção são estados administrativos.
+     */
     public SituacaoQuarto getSituacao() {
-        return situacao;
+        if (situacaoOperacional == SituacaoQuarto.EM_LIMPEZA
+                || situacaoOperacional == SituacaoQuarto.MANUTENCAO) {
+            return situacaoOperacional;
+        }
+        return ocupacaoAtual > 0 ? SituacaoQuarto.OCUPADO : SituacaoQuarto.LIVRE;
     }
 
+    /**
+     * Altera somente a situação administrativa. A situação OCUPADO não pode
+     * ser atribuída manualmente, pois é derivada de ocupacaoAtual.
+     */
     public void setSituacao(SituacaoQuarto situacao) {
         if (situacao == null) {
             throw new IllegalArgumentException("A situação do quarto é obrigatória.");
         }
-        this.situacao = situacao;
+
+        switch (situacao) {
+            case OCUPADO -> {
+                if (ocupacaoAtual == 0) {
+                    throw new IllegalArgumentException(
+                            "Um quarto sem pacientes não pode ser marcado como OCUPADO.");
+                }
+                situacaoOperacional = SituacaoQuarto.LIVRE;
+            }
+            case LIVRE -> {
+                if (ocupacaoAtual > 0) {
+                    throw new IllegalArgumentException(
+                            "Um quarto com pacientes internados não pode ser marcado como LIVRE.");
+                }
+                situacaoOperacional = SituacaoQuarto.LIVRE;
+            }
+            case EM_LIMPEZA, MANUTENCAO -> {
+                if (ocupacaoAtual > 0) {
+                    throw new IllegalStateException(
+                            "Não é possível bloquear um quarto que possui pacientes internados.");
+                }
+                situacaoOperacional = situacao;
+            }
+        }
     }
 
     public TipoQuarto getTipoQuarto() {
@@ -101,60 +160,95 @@ public class Quarto {
         this.tipoQuarto = tipoQuarto;
     }
 
+    /** Retorna true quando existe pelo menos um leito que pode ser ocupado. */
+    public boolean temVaga() {
+        return (situacaoOperacional == SituacaoQuarto.LIVRE
+                || situacaoOperacional == SituacaoQuarto.OCUPADO)
+                && ocupacaoAtual < capacidadeMaxima;
+    }
+
     public boolean estaDisponivel() {
-        return situacao == SituacaoQuarto.LIVRE;
+        return temVaga();
     }
 
-    public boolean temCapacidade(long ocupados) {
-        return ocupados >= 0 && ocupados < capacidadeMaxima;
+    /** Registra a entrada de um paciente sem permitir ultrapassar a capacidade. */
+    public void registrarEntrada() {
+        if (!temVaga()) {
+            throw new QuartoSemVagasException(
+                    "O quarto " + numero + " não possui leitos disponíveis para internação.");
+        }
+        if (ocupacaoAtual >= capacidadeMaxima) {
+            throw new QuartoSemVagasException(
+                    "A capacidade máxima do quarto " + numero + " foi atingida.");
+        }
+        ocupacaoAtual++;
     }
 
+    /** Alias mantido para compatibilidade com chamadas anteriores do projeto. */
     public void ocuparQuarto() {
-        if (situacao != SituacaoQuarto.LIVRE && situacao != SituacaoQuarto.OCUPADO) {
-            throw new IllegalStateException(
-                    "O quarto " + numero + " não está disponível para ocupação.");
-        }
-        setSituacao(SituacaoQuarto.OCUPADO);
+        registrarEntrada();
     }
 
-    /** Atualiza a situação após uma alta, considerando os demais leitos ocupados. */
-    public void liberarQuarto(long internacoesAtivasRestantes) {
-        if (situacao != SituacaoQuarto.OCUPADO) {
-            throw new IllegalStateException("Só é possível liberar um quarto ocupado.");
+    /** Registra a saída de um paciente e inicia a limpeza quando o quarto esvazia. */
+    public void registrarSaida() {
+        if (ocupacaoAtual <= 0) {
+            throw new IllegalStateException("Não há pacientes ocupando o quarto " + numero + ".");
         }
-        if (internacoesAtivasRestantes < 0) {
-            throw new IllegalArgumentException("A quantidade de ocupações não pode ser negativa.");
+
+        ocupacaoAtual--;
+        if (ocupacaoAtual == 0) {
+            situacaoOperacional = SituacaoQuarto.EM_LIMPEZA;
         }
-        setSituacao(internacoesAtivasRestantes == 0
-                ? SituacaoQuarto.EM_LIMPEZA
-                : SituacaoQuarto.OCUPADO);
     }
 
+    /** Alias mantido para compatibilidade com chamadas anteriores do projeto. */
     public void liberarQuarto() {
-        liberarQuarto(0);
+        registrarSaida();
     }
 
     public void terminarLimpeza() {
-        if (situacao != SituacaoQuarto.EM_LIMPEZA) {
+        if (situacaoOperacional != SituacaoQuarto.EM_LIMPEZA) {
             throw new IllegalStateException(
                     "Só é possível concluir a limpeza de um quarto em limpeza.");
         }
-        setSituacao(SituacaoQuarto.LIVRE);
+        if (ocupacaoAtual != 0) {
+            throw new IllegalStateException(
+                    "Não é possível concluir a limpeza enquanto houver pacientes no quarto.");
+        }
+        situacaoOperacional = SituacaoQuarto.LIVRE;
     }
 
     public void iniciarManutencao() {
-        if (!estaDisponivel()) {
+        if (ocupacaoAtual > 0 || situacaoOperacional != SituacaoQuarto.LIVRE) {
             throw new IllegalStateException(
-                    "Só é possível iniciar manutenção em um quarto livre.");
+                    "Só é possível iniciar manutenção em um quarto livre e desocupado.");
         }
-        setSituacao(SituacaoQuarto.MANUTENCAO);
+        situacaoOperacional = SituacaoQuarto.MANUTENCAO;
     }
 
     public void terminarManutencao() {
-        if (situacao != SituacaoQuarto.MANUTENCAO) {
+        if (situacaoOperacional != SituacaoQuarto.MANUTENCAO) {
             throw new IllegalStateException(
                     "Só é possível concluir a manutenção de um quarto em manutenção.");
         }
-        setSituacao(SituacaoQuarto.LIVRE);
+        situacaoOperacional = SituacaoQuarto.LIVRE;
+    }
+
+    private static void validarNumero(int numero) {
+        if (numero <= 0) {
+            throw new IllegalArgumentException("O número do quarto deve ser positivo.");
+        }
+    }
+
+    private static void validarCapacidade(int capacidadeMaxima) {
+        if (capacidadeMaxima <= 0) {
+            throw new IllegalArgumentException("A capacidade máxima deve ser positiva.");
+        }
+    }
+
+    private static void validarAndar(Integer andar) {
+        if (andar != null && andar < 0) {
+            throw new IllegalArgumentException("O andar não pode ser negativo.");
+        }
     }
 }

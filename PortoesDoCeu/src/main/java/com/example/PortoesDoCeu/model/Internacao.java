@@ -14,15 +14,16 @@ import jakarta.persistence.ManyToOne;
 @DiscriminatorValue("INTERNACAO")
 public class Internacao extends Atendimento {
 
-    @ManyToOne
-    @JoinColumn(name = "numero_quarto")
+    @ManyToOne(optional = false)
+    @JoinColumn(name = "numero_quarto", nullable = false)
     private Quarto quarto;
 
     @Column(name = "alta_prevista")
     private LocalDate altaPrevista;
 
+    /* Mantém o nome da coluna existente, mas explicita que é a alta efetiva. */
     @Column(name = "data_alta")
-    private LocalDateTime dataAlta;
+    private LocalDateTime dataAltaEfetiva;
 
     protected Internacao() {
     }
@@ -78,47 +79,35 @@ public class Internacao extends Atendimento {
         }
     }
 
+    /** Efetiva a internação e atualiza o contador do quarto. */
     public void internar() {
-        internar(0);
-    }
-
-    public void internar(long internacoesAtivasNoQuarto) {
         if (!estaAtiva()) {
             throw new IllegalStateException("Internação já encerrada.");
         }
-        if (!quarto.temCapacidade(internacoesAtivasNoQuarto)) {
-            throw new IllegalStateException(
-                    "Quarto " + quarto.getNumero() + " não possui leitos disponíveis.");
-        }
-        quarto.ocuparQuarto();
+        quarto.registrarEntrada();
     }
 
-    public void registrarAlta(LocalDateTime dataAlta) {
-        registrarAlta(dataAlta, 0);
-    }
-
-    public void registrarAlta(LocalDateTime dataAlta, long internacoesAtivasRestantes) {
-        if (dataAlta == null) {
+    /**
+     * Registra a alta efetiva e libera uma vaga. A própria internação permanece
+     * salva, compondo o histórico com entrada, saída e quarto utilizado.
+     */
+    public void registrarAlta(LocalDateTime dataAltaEfetiva) {
+        if (dataAltaEfetiva == null) {
             throw new IllegalArgumentException("Data de alta é obrigatória.");
         }
         if (!estaAtiva()) {
             throw new IllegalStateException("Internação já foi encerrada.");
         }
-        if (dataAlta.isBefore(getHorario())) {
+        if (dataAltaEfetiva.isBefore(getHorario())) {
             throw new IllegalArgumentException(
                     "Data de alta não pode ser anterior à data de entrada.");
         }
 
-        this.dataAlta = dataAlta;
-        quarto.liberarQuarto(internacoesAtivasRestantes);
+        quarto.registrarSaida();
+        this.dataAltaEfetiva = dataAltaEfetiva;
     }
 
     public void transferirQuarto(Quarto novoQuarto) {
-        transferirQuarto(novoQuarto, 0, 0);
-    }
-
-    public void transferirQuarto(Quarto novoQuarto, long internacoesAtivasNoNovoQuarto,
-            long internacoesAtivasRestantesNoAntigo) {
         if (novoQuarto == null) {
             throw new IllegalArgumentException("Novo quarto é obrigatório.");
         }
@@ -129,15 +118,11 @@ public class Internacao extends Atendimento {
         if (novoQuarto.getNumero() == quarto.getNumero()) {
             throw new IllegalArgumentException("O paciente já está neste quarto.");
         }
-        if (!novoQuarto.temCapacidade(internacoesAtivasNoNovoQuarto)) {
-            throw new IllegalStateException(
-                    "Quarto " + novoQuarto.getNumero() + " não possui leitos disponíveis.");
-        }
 
+        novoQuarto.registrarEntrada();
         Quarto quartoAnterior = this.quarto;
-        novoQuarto.ocuparQuarto();
         this.quarto = novoQuarto;
-        quartoAnterior.liberarQuarto(internacoesAtivasRestantesNoAntigo);
+        quartoAnterior.registrarSaida();
     }
 
     public void reagendarAlta(LocalDate novaAltaPrevista) {
@@ -155,7 +140,12 @@ public class Internacao extends Atendimento {
     }
 
     public boolean estaAtiva() {
-        return dataAlta == null;
+        return dataAltaEfetiva == null;
+    }
+
+    /** Data de entrada da internação, mantida no campo horario da superclasse. */
+    public LocalDateTime getDataEntrada() {
+        return getHorario();
     }
 
     public Quarto getQuarto() {
@@ -166,7 +156,12 @@ public class Internacao extends Atendimento {
         return altaPrevista;
     }
 
+    public LocalDateTime getDataAltaEfetiva() {
+        return dataAltaEfetiva;
+    }
+
+    /** Alias para manter compatibilidade com a resposta atual da API. */
     public LocalDateTime getDataAlta() {
-        return dataAlta;
+        return dataAltaEfetiva;
     }
 }
