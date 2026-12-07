@@ -8,6 +8,7 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 import com.example.PortoesDoCeu.dto.request.ConsultaRequest;
 import com.example.PortoesDoCeu.dto.response.ConsultaResponse;
+import com.example.PortoesDoCeu.exception.AtendimentoIndisponivelException;
 import com.example.PortoesDoCeu.exception.EntityNotFoundException;
 import com.example.PortoesDoCeu.exception.RegraNegocioException;
 import com.example.PortoesDoCeu.model.*;
@@ -36,6 +37,7 @@ public class ConsultaService {
         Profissional profissional=null;
         if (r.registroProfissional()!=null && !r.registroProfissional().isBlank()) profissional=profissionais.findById(r.registroProfissional()).orElseThrow(()->new EntityNotFoundException("Profissional não encontrado: "+r.registroProfissional()));
         String modalidade=r.modalidade().trim().toUpperCase();
+        verificarProfissionalLivre(profissional, r.horario());
         Atendimento salvo;
         switch(modalidade) {
             case "ROTINA" -> {
@@ -104,6 +106,21 @@ public class ConsultaService {
         if (a instanceof Emergencia) return "EMERGENCIA";
         return "ATENDIMENTO";
     }
+    private void verificarProfissionalLivre(Profissional profissional, LocalDateTime horario) {
+        if (profissional == null || horario == null) {
+            return;
+        }
+        boolean ocupado = atendimentos
+                .findByProfissionalRegistroAndHorario(profissional.getRegistro(), horario)
+                .stream()
+                .anyMatch(Atendimento::ocupaAgenda);
+        if (ocupado) {
+            throw new AtendimentoIndisponivelException(
+                    "O profissional " + profissional.getNome()
+                            + " já possui atendimento em " + horario + ".");
+        }
+    }
+
     private ConsultaResponse resposta(Atendimento a) {
         String modalidade=modalidadeDe(a); StatusConsulta status=null; String motivo=null; String especialidade=null; com.example.PortoesDoCeu.model.enums.Prioridade prioridade=null; String estagio=null;
         if (a instanceof Rotina r) { status=r.getStatusConsulta(); motivo=r.getMotivo(); }

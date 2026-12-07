@@ -71,4 +71,9 @@ public class Emergencia extends Atendimento {
     public EstagioEmergencia getEstagio() {
         return estagio;
     }
+
+    @Override
+    public boolean ocupaAgenda() {
+        return estagio != EstagioEmergencia.CONCLUIDO;
+    }   
 }

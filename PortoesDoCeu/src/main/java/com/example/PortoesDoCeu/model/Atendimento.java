@@ -81,4 +81,8 @@ public abstract class Atendimento {
     public void setHorario(LocalDateTime horario) {
         this.horario = horario;
     }
+
+    public boolean ocupaAgenda() {
+        return false;
+    }
 }
