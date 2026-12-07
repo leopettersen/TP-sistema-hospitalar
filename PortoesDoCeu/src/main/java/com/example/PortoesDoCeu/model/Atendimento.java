@@ -3,7 +3,11 @@ package com.example.PortoesDoCeu.model;
 import java.time.LocalDateTime;
 import java.util.UUID;
 
+import com.example.PortoesDoCeu.model.enums.Situacao;
+
 import jakarta.persistence.Entity;
+import jakarta.persistence.EnumType;
+import jakarta.persistence.Enumerated;
 import jakarta.persistence.GeneratedValue;
 import jakarta.persistence.GenerationType;
 import jakarta.persistence.Id;
@@ -29,21 +33,59 @@ public abstract class Atendimento {
 
     private LocalDateTime horario;
 
+    @Enumerated(EnumType.STRING)
+    private Situacao situacao;
+
     public Atendimento() {
     }
 
-    public Atendimento(
-            UUID id,
-            Paciente paciente,
-            Profissional profissional,
-            String observacoes,
-            LocalDateTime horario) {
-
+    public Atendimento(UUID id, Paciente paciente, Profissional profissional, String observacoes, LocalDateTime horario) {
         this.id = id;
         this.paciente = paciente;
         this.profissional = profissional;
         this.observacoes = observacoes;
         this.horario = horario;
+    }
+
+    private void transicionar(Situacao destino) {
+        if (situacao == null || !situacao.podeMudarPara(destino)) {
+            throw new IllegalStateException("Transicao invalida de " + situacao + " para " + destino);
+        }
+        this.situacao = destino;
+    }
+
+    public void agendarConsulta() {
+        if (getPaciente() == null || getProfissional() == null || getHorario() == null) {
+            throw new IllegalStateException("Paciente, profissional e horario sao obrigatorios");
+        }
+        if (getHorario().isBefore(LocalDateTime.now())) {
+            throw new IllegalStateException("Horario invalido");
+        }
+        this.situacao = Situacao.AGENDADO;
+    }
+
+    public void confirmarConsulta() {
+        transicionar(Situacao.CONFIRMADO);
+    }
+
+    public void comecarConsulta() {
+        transicionar(Situacao.EM_ANDAMENTO);
+    }
+
+    public void concluirConsulta() {
+        transicionar(Situacao.CONCLUIDO);
+    }
+
+    public void cancelarConsulta() {
+        transicionar(Situacao.CANCELADO);
+    }
+
+    public void desistiuConsulta() {
+        transicionar(Situacao.NAO_COMPARECEU);
+    }
+
+    public boolean ocupaAgenda() {
+        return situacao != null && situacao != Situacao.CANCELADO && situacao != Situacao.NAO_COMPARECEU;
     }
 
     public UUID getId() {
@@ -82,7 +124,11 @@ public abstract class Atendimento {
         this.horario = horario;
     }
 
-    public boolean ocupaAgenda() {
-        return false;
+    public Situacao getSituacao() {
+        return situacao;
+    }
+
+    public void setSituacao(Situacao situacao) {
+        this.situacao = situacao;
     }
 }

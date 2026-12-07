@@ -14,8 +14,8 @@ import com.example.PortoesDoCeu.dto.response.InternacaoResponse;
 import com.example.PortoesDoCeu.dto.response.ProcedimentoResponse;
 import com.example.PortoesDoCeu.dto.response.ProfissionalResponse;
 import com.example.PortoesDoCeu.dto.response.QuartoResponse;
+import com.example.PortoesDoCeu.model.enums.Situacao;
 import com.example.PortoesDoCeu.model.enums.SituacaoQuarto;
-import com.example.PortoesDoCeu.model.enums.StatusConsulta;
 
 @Service
 public class IndicadorService {
@@ -67,10 +67,10 @@ public class IndicadorService {
                 continue;
             }
 
-            String status = consulta.status() == null ? "PENDENTE" : consulta.status().name();
+            String status = consulta.status() == null ? "AGENDADO" : consulta.status().name();
             consultasPorStatus.merge(status, 1L, Long::sum);
 
-            if (status.equals("AGENDADA") || status.equals("CONFIRMADA")) {
+            if (status.equals("AGENDADO") || status.equals("CONFIRMADO")) {
                 consultasAgendadas++;
             }
         }
@@ -110,8 +110,8 @@ public class IndicadorService {
         List<ConsultaResponse> proximasConsultas = consultas.listar(null, null, agora, null, null, null).stream()
                 .filter(consulta -> "ROTINA".equals(consulta.modalidade())
                         || "ESPECIALIZADA".equals(consulta.modalidade()))
-                .filter(consulta -> consulta.status() == StatusConsulta.AGENDADA
-                        || consulta.status() == StatusConsulta.CONFIRMADA)
+                .filter(consulta -> consulta.status() == Situacao.AGENDADO
+                        || consulta.status() == Situacao.CONFIRMADO)
                 .limit(LIMITE_PROXIMAS)
                 .toList();
 
