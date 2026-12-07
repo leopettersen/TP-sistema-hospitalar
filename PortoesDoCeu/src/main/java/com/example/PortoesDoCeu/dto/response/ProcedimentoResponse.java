@@ -20,5 +20,7 @@ public record ProcedimentoResponse(
         StatusProcedimento status,
         String observacoes,
         String observacoesPreOperatorias,
-        String observacoesPosOperatorias) {
+        String observacoesPosOperatorias,
+        Integer salaCirurgica,
+        LocalDateTime dataHoraFimPrevista) {
 }
