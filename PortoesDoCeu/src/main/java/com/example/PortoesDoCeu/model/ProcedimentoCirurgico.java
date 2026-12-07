@@ -198,4 +198,10 @@ public class ProcedimentoCirurgico extends Atendimento {
     public StatusProcedimento getStatus() {
         return status;
     }
+
+    @Override
+    public boolean ocupaAgenda() {
+        return status == StatusProcedimento.AGENDADO
+                || status == StatusProcedimento.EM_ANDAMENTO;
+    }
 }
