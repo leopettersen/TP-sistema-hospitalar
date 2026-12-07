@@ -10,6 +10,7 @@ import org.springframework.transaction.annotation.Transactional;
 import com.example.PortoesDoCeu.dto.request.InternacaoRequest;
 import com.example.PortoesDoCeu.dto.response.InternacaoResponse;
 import com.example.PortoesDoCeu.exception.EntityNotFoundException;
+import com.example.PortoesDoCeu.exception.QuartoSemVagasException;
 import com.example.PortoesDoCeu.exception.RegraNegocioException;
 import com.example.PortoesDoCeu.model.Internacao;
 import com.example.PortoesDoCeu.model.Paciente;
@@ -54,8 +55,8 @@ public class InternacaoService {
 
         if (!quarto.temCapacidade(ocupados)
                 || (quarto.getSituacao() != com.example.PortoesDoCeu.model.enums.SituacaoQuarto.LIVRE
-                    && quarto.getSituacao() != com.example.PortoesDoCeu.model.enums.SituacaoQuarto.OCUPADO)) {
-            throw new RegraNegocioException(
+                && quarto.getSituacao() != com.example.PortoesDoCeu.model.enums.SituacaoQuarto.OCUPADO)) {
+            throw new QuartoSemVagasException(
                     "Quarto " + quarto.getNumero() + " sem capacidade disponível.");
         }
 
@@ -115,8 +116,8 @@ public class InternacaoService {
 
         if (!novoQuarto.temCapacidade(ocupados)
                 || (novoQuarto.getSituacao() != com.example.PortoesDoCeu.model.enums.SituacaoQuarto.LIVRE
-                    && novoQuarto.getSituacao() != com.example.PortoesDoCeu.model.enums.SituacaoQuarto.OCUPADO)) {
-            throw new RegraNegocioException(
+                && novoQuarto.getSituacao() != com.example.PortoesDoCeu.model.enums.SituacaoQuarto.OCUPADO)) {
+            throw new QuartoSemVagasException(
                     "Quarto " + novoQuarto.getNumero() + " sem capacidade disponível.");
         }
 

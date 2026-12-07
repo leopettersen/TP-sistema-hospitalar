@@ -2,6 +2,7 @@ package com.example.PortoesDoCeu.repository;
 
 import com.example.PortoesDoCeu.model.Atendimento;
 
+import java.time.LocalDateTime;
 import java.util.UUID;
 
 import org.springframework.data.jpa.repository.JpaRepository;
@@ -11,4 +12,8 @@ fornece metodos como:
 save() -> salva ou atualiza um paciente
 deleteById()-> remove um paciente pelo ID*/
 public interface AtendimentoRepository extends JpaRepository<Atendimento, UUID> {
+
+    boolean existsByProfissionalRegistroAndHorario(String registro, LocalDateTime horario);
+
+    boolean existsByPacienteCpfAndHorario(String cpf, LocalDateTime horario);
 }

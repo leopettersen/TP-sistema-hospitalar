@@ -1,7 +1,8 @@
 package com.example.PortoesDoCeu.exception;
 
-public class ProfissionalIncompativelException extends RuntimeException {
-  public ProfissionalIncompativelException(String message) {
-    super(message);
-  }
+public class ProfissionalIncompativelException extends RegraNegocioException {
+
+    public ProfissionalIncompativelException(String message) {
+        super(message);
+    }
 }

@@ -6,7 +6,9 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 import com.example.PortoesDoCeu.dto.request.ConsultaRequest;
 import com.example.PortoesDoCeu.dto.response.ConsultaResponse;
+import com.example.PortoesDoCeu.exception.AtendimentoIndisponivelException;
 import com.example.PortoesDoCeu.exception.EntityNotFoundException;
+import com.example.PortoesDoCeu.exception.ProfissionalIncompativelException;
 import com.example.PortoesDoCeu.exception.RegraNegocioException;
 import com.example.PortoesDoCeu.model.*;
 import com.example.PortoesDoCeu.model.enums.StatusConsulta;
@@ -22,8 +24,8 @@ public class ConsultaService {
     private final EmergenciaRepository emergencias;
 
     public ConsultaService(AtendimentoRepository atendimentos, PacienteRepository pacientes,
-            ProfissionalRepository profissionais, RotinaRepository rotinas,
-            ConsultaEspecializadaRepository especializadas, EmergenciaRepository emergencias) {
+                           ProfissionalRepository profissionais, RotinaRepository rotinas,
+                           ConsultaEspecializadaRepository especializadas, EmergenciaRepository emergencias) {
         this.atendimentos=atendimentos; this.pacientes=pacientes; this.profissionais=profissionais;
         this.rotinas=rotinas; this.especializadas=especializadas; this.emergencias=emergencias;
     }
@@ -32,17 +34,21 @@ public class ConsultaService {
         Paciente paciente=pacientes.findById(r.cpfPaciente()).orElseThrow(()->new EntityNotFoundException("Paciente não encontrado: "+r.cpfPaciente()));
         Profissional profissional=null;
         if (r.registroProfissional()!=null && !r.registroProfissional().isBlank()) profissional=profissionais.findById(r.registroProfissional()).orElseThrow(()->new EntityNotFoundException("Profissional não encontrado: "+r.registroProfissional()));
+        if (atendimentos.existsByPacienteCpfAndHorario(paciente.getCpf(), r.horario()))
+            throw new AtendimentoIndisponivelException("O paciente já possui um atendimento neste horário.");
+        if (profissional!=null && atendimentos.existsByProfissionalRegistroAndHorario(profissional.getRegistro(), r.horario()))
+            throw new AtendimentoIndisponivelException("O profissional já possui um atendimento neste horário.");
         String modalidade=r.modalidade().trim().toUpperCase();
         Atendimento salvo;
         switch(modalidade) {
             case "ROTINA" -> {
-                if (!(profissional instanceof Clinico)) throw new RegraNegocioException("Consulta de rotina exige médico clínico geral.");
+                if (!(profissional instanceof Clinico)) throw new ProfissionalIncompativelException("Consulta de rotina exige médico clínico geral.");
                 Rotina c=new Rotina(null,paciente,profissional,r.observacoes(),r.horario(),r.motivo());
                 c.agendarConsulta(); salvo=rotinas.save(c);
             }
             case "ESPECIALIZADA" -> {
-                if (!(profissional instanceof Especialista e)) throw new RegraNegocioException("Consulta especializada exige médico especialista.");
-                if (r.especialidade()==null || e.getEspecialidade()==null || !e.getEspecialidade().equalsIgnoreCase(r.especialidade())) throw new RegraNegocioException("A especialidade informada não corresponde ao profissional.");
+                if (!(profissional instanceof Especialista e)) throw new ProfissionalIncompativelException("Consulta especializada exige médico especialista.");
+                if (r.especialidade()==null || e.getEspecialidade()==null || !e.getEspecialidade().equalsIgnoreCase(r.especialidade())) throw new ProfissionalIncompativelException("A especialidade informada não corresponde ao profissional.");
                 ConsultaEspecializada c=new ConsultaEspecializada(null,paciente,profissional,r.observacoes(),r.horario(),r.especialidade());
                 c.agendarConsulta(); salvo=especializadas.save(c);
             }

@@ -4,6 +4,8 @@ import java.time.LocalDate;
 import java.time.LocalDateTime;
 import java.util.UUID;
 
+import com.example.PortoesDoCeu.exception.QuartoSemVagasException;
+
 import jakarta.persistence.Column;
 import jakarta.persistence.DiscriminatorValue;
 import jakarta.persistence.Entity;
@@ -87,7 +89,7 @@ public class Internacao extends Atendimento {
             throw new IllegalStateException("Internação já encerrada.");
         }
         if (!quarto.temCapacidade(internacoesAtivasNoQuarto)) {
-            throw new IllegalStateException(
+            throw new QuartoSemVagasException(
                     "Quarto " + quarto.getNumero() + " não possui leitos disponíveis.");
         }
         quarto.ocuparQuarto();
@@ -118,7 +120,7 @@ public class Internacao extends Atendimento {
     }
 
     public void transferirQuarto(Quarto novoQuarto, long internacoesAtivasNoNovoQuarto,
-            long internacoesAtivasRestantesNoAntigo) {
+                                 long internacoesAtivasRestantesNoAntigo) {
         if (novoQuarto == null) {
             throw new IllegalArgumentException("Novo quarto é obrigatório.");
         }
@@ -130,7 +132,7 @@ public class Internacao extends Atendimento {
             throw new IllegalArgumentException("O paciente já está neste quarto.");
         }
         if (!novoQuarto.temCapacidade(internacoesAtivasNoNovoQuarto)) {
-            throw new IllegalStateException(
+            throw new QuartoSemVagasException(
                     "Quarto " + novoQuarto.getNumero() + " não possui leitos disponíveis.");
         }
 
