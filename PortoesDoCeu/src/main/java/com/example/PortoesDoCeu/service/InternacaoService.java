@@ -1,3 +1,4 @@
+
 package com.example.PortoesDoCeu.service;
 
 import java.time.LocalDateTime;
@@ -44,23 +45,27 @@ public class InternacaoService {
 
     @Transactional
     public InternacaoResponse internar(InternacaoRequest request) {
-        // O bloqueio do paciente impede duas internações simultâneas em quartos distintos.
-        Paciente paciente = pacienteRepository.buscarPorCpfComBloqueio(request.cpfPaciente())
+
+        Paciente paciente = pacienteRepository
+                .buscarPorCpfComBloqueio(request.cpfPaciente())
                 .orElseThrow(() -> new EntityNotFoundException(
                         "Paciente não encontrado: " + request.cpfPaciente()));
 
-        if (internacaoRepository.existsByPacienteCpfAndDataAltaEfetivaIsNull(paciente.getCpf())) {
-            throw new RegraNegocioException("Paciente já possui internação ativa.");
+        if (internacaoRepository.existsByPacienteCpfAndDataAltaEfetivaIsNull(
+                paciente.getCpf())) {
+            throw new RegraNegocioException(
+                    "Paciente já possui internação ativa.");
         }
 
-        // O bloqueio do quarto serializa as reservas e protege o contador de ocupação.
-        Quarto quarto = quartoRepository.buscarPorNumeroComBloqueio(request.numeroQuarto())
+        Quarto quarto = quartoRepository
+                .buscarPorNumeroComBloqueio(request.numeroQuarto())
                 .orElseThrow(() -> new EntityNotFoundException(
                         "Quarto não encontrado: " + request.numeroQuarto()));
 
         if (!quarto.temVaga()) {
             throw new QuartoSemVagasException(
-                    "O quarto " + quarto.getNumero() + " não possui vagas disponíveis.");
+                    "O quarto " + quarto.getNumero()
+                            + " não possui vagas disponíveis.");
         }
 
         Internacao internacao = new Internacao(
@@ -75,6 +80,7 @@ public class InternacaoService {
 
         Internacao internacaoSalva = internacaoRepository.save(internacao);
         registrarNoHistorico(paciente, internacaoSalva);
+
         return toResponse(internacaoSalva);
     }
 
@@ -110,51 +116,55 @@ public class InternacaoService {
                         : !internacao.estaAtiva())
                 .filter(internacao -> de == null
                         || (internacao.getHorario() != null
-                                && !internacao.getHorario().isBefore(de)))
+                        && !internacao.getHorario().isBefore(de)))
                 .filter(internacao -> ate == null
                         || (internacao.getHorario() != null
-                                && !internacao.getHorario().isAfter(ate)))
+                        && !internacao.getHorario().isAfter(ate)))
                 .filter(internacao -> numeroQuarto == null
                         || (internacao.getQuarto() != null
-                                && internacao.getQuarto().getNumero() == numeroQuarto))
+                        && internacao.getQuarto().getNumero() == numeroQuarto))
                 .filter(internacao -> cpf == null
                         || (internacao.getPaciente() != null
-                                && cpf.equals(CpfUtils.somenteDigitos(
-                                        internacao.getPaciente().getCpf()))))
+                        && cpf.equals(CpfUtils.somenteDigitos(
+                        internacao.getPaciente().getCpf()))))
                 .map(this::toResponse)
                 .toList();
     }
 
     @Transactional(readOnly = true)
     public List<InternacaoResponse> listarPorPaciente(String cpf) {
-        return internacaoRepository.findByPacienteCpfAndDataAltaEfetivaIsNull(cpf)
+        return internacaoRepository
+                .findByPacienteCpfAndDataAltaEfetivaIsNull(cpf)
                 .stream()
                 .map(this::toResponse)
                 .toList();
     }
 
     /**
-     * Retorna o histórico completo do paciente, incluindo internações ativas e
-     * encerradas. Cada registro contém a entrada, a saída efetiva (quando houver)
-     * e o quarto utilizado.
+     * Retorna o histórico completo do paciente, incluindo internações
+     * ativas e encerradas.
      */
     @Transactional(readOnly = true)
     public List<InternacaoResponse> listarHistoricoPorPaciente(String cpf) {
+
         Paciente paciente = pacienteRepository.findById(cpf)
                 .orElseThrow(() -> new EntityNotFoundException(
                         "Paciente não encontrado: " + cpf));
 
         if (paciente.getHistoricoiD() != null) {
-            Historico historico = historicoRepository.findById(paciente.getHistoricoiD())
+            Historico historico = historicoRepository
+                    .findById(paciente.getHistoricoiD())
                     .orElse(null);
 
             if (historico != null) {
-                List<InternacaoResponse> registros = historico.getAtendimentos().stream()
-                        .filter(Internacao.class::isInstance)
-                        .map(Internacao.class::cast)
-                        .sorted((a, b) -> b.getDataEntrada().compareTo(a.getDataEntrada()))
-                        .map(this::toResponse)
-                        .toList();
+                List<InternacaoResponse> registros =
+                        historico.getAtendimentos().stream()
+                                .filter(Internacao.class::isInstance)
+                                .map(Internacao.class::cast)
+                                .sorted((a, b) -> b.getDataEntrada()
+                                        .compareTo(a.getDataEntrada()))
+                                .map(this::toResponse)
+                                .toList();
 
                 if (!registros.isEmpty()) {
                     return registros;
@@ -162,42 +172,54 @@ public class InternacaoService {
             }
         }
 
-        // Mantém a consulta compatível com pacientes antigos sem histórico associado.
-        return internacaoRepository.findByPacienteCpfOrderByHorarioDesc(cpf)
+        return internacaoRepository
+                .findByPacienteCpfOrderByHorarioDesc(cpf)
                 .stream()
                 .map(this::toResponse)
                 .toList();
     }
 
     @Transactional
-    public InternacaoResponse registrarAlta(UUID id, LocalDateTime dataAltaEfetiva) {
+    public InternacaoResponse registrarAlta(
+            UUID id,
+            LocalDateTime dataAltaEfetiva) {
+
         Internacao internacao = buscarEntidade(id);
         int numeroQuarto = internacao.getQuarto().getNumero();
+
         quartoRepository.buscarPorNumeroComBloqueio(numeroQuarto)
                 .orElseThrow(() -> new EntityNotFoundException(
                         "Quarto não encontrado: " + numeroQuarto));
 
         internacao.registrarAlta(dataAltaEfetiva);
+
         return toResponse(internacao);
     }
 
     @Transactional
-    public InternacaoResponse transferirQuarto(UUID id, int novoNumeroQuarto) {
+    public InternacaoResponse transferirQuarto(
+            UUID id,
+            int novoNumeroQuarto) {
+
         Internacao internacao = buscarEntidade(id);
         int numeroQuartoAtual = internacao.getQuarto().getNumero();
 
         if (numeroQuartoAtual == novoNumeroQuarto) {
-            throw new IllegalArgumentException("O paciente já está neste quarto.");
+            throw new IllegalArgumentException(
+                    "O paciente já está neste quarto.");
         }
 
-        // Bloqueia os dois quartos sempre na mesma ordem para evitar disputa circular.
+        // Bloqueia os dois quartos na mesma ordem para evitar disputa circular.
         int primeiroNumero = Math.min(numeroQuartoAtual, novoNumeroQuarto);
         int segundoNumero = Math.max(numeroQuartoAtual, novoNumeroQuarto);
 
-        Quarto primeiroQuarto = quartoRepository.buscarPorNumeroComBloqueio(primeiroNumero)
+        Quarto primeiroQuarto = quartoRepository
+                .buscarPorNumeroComBloqueio(primeiroNumero)
                 .orElseThrow(() -> new EntityNotFoundException(
                         "Quarto não encontrado: " + primeiroNumero));
-        Quarto segundoQuarto = quartoRepository.buscarPorNumeroComBloqueio(segundoNumero)
+
+        Quarto segundoQuarto = quartoRepository
+                .buscarPorNumeroComBloqueio(segundoNumero)
                 .orElseThrow(() -> new EntityNotFoundException(
                         "Quarto não encontrado: " + segundoNumero));
 
@@ -207,18 +229,24 @@ public class InternacaoService {
 
         if (!novoQuarto.temVaga()) {
             throw new QuartoSemVagasException(
-                    "O quarto " + novoQuarto.getNumero() + " não possui vagas disponíveis.");
+                    "O quarto " + novoQuarto.getNumero()
+                            + " não possui vagas disponíveis.");
         }
 
         internacao.transferirQuarto(novoQuarto);
+
         return toResponse(internacao);
     }
 
-    private void registrarNoHistorico(Paciente paciente, Internacao internacao) {
+    private void registrarNoHistorico(
+            Paciente paciente,
+            Internacao internacao) {
+
         Historico historico = null;
 
         if (paciente.getHistoricoiD() != null) {
-            historico = historicoRepository.findById(paciente.getHistoricoiD())
+            historico = historicoRepository
+                    .findById(paciente.getHistoricoiD())
                     .orElse(null);
         }
 
@@ -239,6 +267,7 @@ public class InternacaoService {
     }
 
     private InternacaoResponse toResponse(Internacao internacao) {
+
         Paciente paciente = internacao.getPaciente();
         Quarto quarto = internacao.getQuarto();
 

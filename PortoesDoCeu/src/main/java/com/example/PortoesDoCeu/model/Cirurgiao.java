@@ -2,13 +2,12 @@
 package com.example.PortoesDoCeu.model;
 
 import java.util.UUID;
-
-import com.example.PortoesDoCeu.model.enums.TipoCirurgia;
-
 import jakarta.persistence.DiscriminatorValue;
 import jakarta.persistence.Entity;
 import jakarta.persistence.EnumType;
 import jakarta.persistence.Enumerated;
+import com.example.PortoesDoCeu.model.enums.TipoCirurgia;
+import com.example.PortoesDoCeu.exception.ProfissionalIncompativelException;
 
 @Entity
 @DiscriminatorValue("CIRURGIAO")
@@ -52,5 +51,13 @@ public class Cirurgiao extends Profissional {
         }
 
         this.areaCirurgica = areaCirurgica;
+    }
+
+    public void verificarHabilitacao(TipoCirurgia tipoCirurgia) {
+        if (tipoCirurgia == null || !this.areaCirurgica.equals(tipoCirurgia)) {
+            throw new ProfissionalIncompativelException(
+                    "O cirurgião não possui habilitação para realizar este procedimento."
+            );
+        }
     }
 }

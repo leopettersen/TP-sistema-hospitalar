@@ -1,3 +1,4 @@
+
 package com.example.PortoesDoCeu.exception;
 
 public class QuartoSemVagasException extends RegraNegocioException {

@@ -69,4 +69,19 @@ public class GlobalExceptionHandler {
         problemDetail.setDetail(detail);
         return problemDetail;
     }
+
+    @ExceptionHandler(AtendimentoIndisponivelException.class)
+    public ProblemDetail handleAtendimentoIndisponivel(AtendimentoIndisponivelException ex) {
+        return problem(HttpStatus.CONFLICT, "Atendimento indisponível", ex.getMessage());
+    }
+
+    @ExceptionHandler(QuartoSemVagasException.class)
+    public ProblemDetail handleQuartoSemVagas(QuartoSemVagasException ex) {
+        return problem(HttpStatus.CONFLICT, "Quarto sem vagas", ex.getMessage());
+    }
+
+    @ExceptionHandler(ProfissionalIncompativelException.class)
+    public ProblemDetail handleProfissionalIncompativel(ProfissionalIncompativelException ex) {
+        return problem(HttpStatus.UNPROCESSABLE_CONTENT, "Profissional incompatível", ex.getMessage());
+    }
 }
