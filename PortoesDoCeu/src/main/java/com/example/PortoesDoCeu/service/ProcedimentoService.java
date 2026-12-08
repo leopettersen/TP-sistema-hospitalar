@@ -61,10 +61,7 @@ public class ProcedimentoService {
             throw new ProfissionalIncompativelException("Procedimento cirúrgico exige um cirurgião.");
         }
 
-        if (cirurgiao.getAreaCirurgica() != r.tipoCirurgia()) {
-            throw new ProfissionalIncompativelException(
-                    "O tipo de cirurgia informado não corresponde à área do cirurgião.");
-        }
+        cirurgiao.verificarHabilitacao(r.tipoCirurgia());
 
         Periodo periodo = periodoDe(r);
 
