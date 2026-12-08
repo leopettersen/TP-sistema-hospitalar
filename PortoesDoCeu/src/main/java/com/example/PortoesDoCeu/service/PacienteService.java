@@ -11,6 +11,7 @@ import com.example.PortoesDoCeu.model.Paciente;
 import com.example.PortoesDoCeu.repository.InternacaoRepository;
 import com.example.PortoesDoCeu.repository.PacienteRepository;
 import com.example.PortoesDoCeu.util.CpfUtils;
+import com.example.PortoesDoCeu.model.Filtros;
 
 @Service
 public class PacienteService {
@@ -23,15 +24,9 @@ public class PacienteService {
         return resposta(pacientes.save(new Paciente(r.cpf(), r.nome(), r.dataNascimento(), r.telefone(), r.endereco(), r.email(), null)));
     }
     @Transactional(readOnly=true) public List<PacienteResponse> listar(String nome, String cpf) {
-        String nomeFiltro = texto(nome);
-        String cpfFiltro = CpfUtils.somenteDigitos(cpf);
         return pacientes.findAll().stream()
-                .filter(p -> nomeFiltro == null || (p.getNome() != null && p.getNome().toLowerCase().contains(nomeFiltro)))
-                .filter(p -> {
-                    if (cpfFiltro == null) return true;
-                    String cpfPaciente = CpfUtils.somenteDigitos(p.getCpf());
-                    return cpfPaciente != null && cpfPaciente.contains(cpfFiltro);
-                })
+                .filter(Filtros.nomeContem(nome))
+                .filter(Filtros.cpfContem(cpf))
                 .map(this::resposta).toList();
     }
     @Transactional(readOnly=true) public PacienteResponse buscar(String cpf) { return resposta(entidade(cpf)); }

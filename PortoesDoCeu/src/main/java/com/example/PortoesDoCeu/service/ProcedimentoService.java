@@ -26,7 +26,7 @@ import com.example.PortoesDoCeu.repository.PacienteRepository;
 import com.example.PortoesDoCeu.repository.ProcedimentoCirurgicoRepository;
 import com.example.PortoesDoCeu.repository.ProfissionalRepository;
 import com.example.PortoesDoCeu.repository.SalaCirurgicaRepository;
-import com.example.PortoesDoCeu.util.CpfUtils;
+import com.example.PortoesDoCeu.model.Filtros;
 
 @Service
 public class ProcedimentoService {
@@ -61,10 +61,7 @@ public class ProcedimentoService {
             throw new ProfissionalIncompativelException("Procedimento cirúrgico exige um cirurgião.");
         }
 
-        if (cirurgiao.getAreaCirurgica() != r.tipoCirurgia()) {
-            throw new ProfissionalIncompativelException(
-                    "O tipo de cirurgia informado não corresponde à área do cirurgião.");
-        }
+        cirurgiao.verificarHabilitacao(r.tipoCirurgia());
 
         Periodo periodo = periodoDe(r);
 
@@ -103,16 +100,12 @@ public class ProcedimentoService {
         if (de != null && ate != null && de.isAfter(ate)) {
             throw new IllegalArgumentException("A data inicial não pode ser posterior à data final.");
         }
-        String cpf = CpfUtils.somenteDigitos(cpfPaciente);
-        String registro = registroCirurgiao == null || registroCirurgiao.isBlank() ? null : registroCirurgiao.trim();
         return procedimentos.findAll().stream()
-                .filter(p -> status == null || p.getStatus() == status)
-                .filter(p -> tipo == null || p.getTipoCirurgia() == tipo)
-                .filter(p -> de == null || (p.getHorario() != null && !p.getHorario().isBefore(de)))
-                .filter(p -> ate == null || (p.getHorario() != null && !p.getHorario().isAfter(ate)))
-                .filter(p -> cpf == null || (p.getPaciente() != null
-                        && cpf.equals(CpfUtils.somenteDigitos(p.getPaciente().getCpf()))))
-                .filter(p -> registro == null || (p.getCirurgiao() != null && registro.equals(p.getCirurgiao().getRegistro())))
+                .filter(Filtros.porValor(status, ProcedimentoCirurgico::getStatus))
+                .filter(Filtros.porValor(tipo, ProcedimentoCirurgico::getTipoCirurgia))
+                .filter(Filtros.porPeriodo(de, ate))
+                .filter(Filtros.porPaciente(cpfPaciente))
+                .filter(Filtros.porProfissional(registroCirurgiao))
                 .sorted(Comparator.comparing(ProcedimentoCirurgico::getHorario, Comparator.nullsLast(Comparator.naturalOrder())))
                 .map(this::resposta).toList();
     }

@@ -32,12 +32,18 @@ import com.example.PortoesDoCeu.repository.HistoricoRepository;
 import com.example.PortoesDoCeu.repository.InternacaoRepository;
 import com.example.PortoesDoCeu.repository.PacienteRepository;
 import com.example.PortoesDoCeu.repository.QuartoRepository;
+import com.example.PortoesDoCeu.exception.EntityNotFoundException;
+import com.example.PortoesDoCeu.model.Clinico;
+import com.example.PortoesDoCeu.repository.ProfissionalRepository;
 
 @ExtendWith(MockitoExtension.class)
 class InternacaoServiceTest {
 
     @Mock
     private InternacaoRepository internacoes;
+
+    @Mock
+    private ProfissionalRepository profissionais;
 
     @Mock
     private PacienteRepository pacientes;
@@ -51,10 +57,11 @@ class InternacaoServiceTest {
     private InternacaoService service;
     private Paciente paciente;
     private Quarto quarto;
+    private Clinico profissional;
 
     @BeforeEach
     void configurar() {
-        service = new InternacaoService(internacoes, pacientes, quartos, historicos);
+        service = new InternacaoService(internacoes, pacientes, quartos, historicos, profissionais);
         paciente = new Paciente(
                 "12345678900",
                 "Paciente de teste",
@@ -64,6 +71,7 @@ class InternacaoServiceTest {
                 null,
                 null);
         quarto = new Quarto(201, 2, SituacaoQuarto.LIVRE, TipoQuarto.ENFERMARIA);
+        profissional = new Clinico("CRM1", "Dra. Ana", null, null, null);
     }
 
     @Test
@@ -77,22 +85,26 @@ class InternacaoServiceTest {
                 .thenAnswer(invocacao -> invocacao.getArgument(0));
         when(historicos.save(any(Historico.class)))
                 .thenAnswer(invocacao -> invocacao.getArgument(0));
+        when(profissionais.findById("CRM1")).thenReturn(Optional.of(profissional));
 
         InternacaoResponse primeira = service.internar(
                 new InternacaoRequest(
                         paciente.getCpf(),
+                        "CRM1",
                         201,
                         "Primeira internação",
                         LocalDate.now().plusDays(2)));
 
         assertTrue(primeira.ativa());
+        assertEquals("CRM1", primeira.registroProfissional());
         assertEquals(1, quarto.getOcupacaoAtual());
 
         assertThrows(RegraNegocioException.class, () -> service.internar(
                 new InternacaoRequest(
                         paciente.getCpf(),
+                        "CRM1",
                         201,
-                        "Tentativa simultânea",
+                        "Primeira internação",
                         LocalDate.now().plusDays(2))));
 
         assertEquals(1, quarto.getOcupacaoAtual());
@@ -159,4 +171,23 @@ class InternacaoServiceTest {
         assertEquals(201, registros.get(0).numeroQuarto());
         assertFalse(registros.get(0).ativa());
     }
+
+    @Test
+    void naoDeveInternarComProfissionalInexistente() {
+        when(pacientes.buscarPorCpfComBloqueio(paciente.getCpf()))
+                .thenReturn(Optional.of(paciente));
+        when(internacoes.existsByPacienteCpfAndDataAltaEfetivaIsNull(paciente.getCpf()))
+                .thenReturn(false);
+        when(profissionais.findById("CRM-X")).thenReturn(Optional.empty());
+
+        assertThrows(EntityNotFoundException.class, () -> service.internar(
+                new InternacaoRequest(
+                        paciente.getCpf(),
+                        "CRM-X",
+                        201,
+                        "Sem profissional",
+                        LocalDate.now().plusDays(2))));
+
+        assertEquals(0, quarto.getOcupacaoAtual());
+        }
 }

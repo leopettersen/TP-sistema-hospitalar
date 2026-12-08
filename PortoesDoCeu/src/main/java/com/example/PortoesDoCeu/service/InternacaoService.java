@@ -21,7 +21,11 @@ import com.example.PortoesDoCeu.repository.HistoricoRepository;
 import com.example.PortoesDoCeu.repository.InternacaoRepository;
 import com.example.PortoesDoCeu.repository.PacienteRepository;
 import com.example.PortoesDoCeu.repository.QuartoRepository;
-import com.example.PortoesDoCeu.util.CpfUtils;
+import com.example.PortoesDoCeu.model.Filtros;
+import com.example.PortoesDoCeu.model.interfaces.Filtro;
+import com.example.PortoesDoCeu.model.Profissional;
+import com.example.PortoesDoCeu.repository.ProfissionalRepository;
+
 
 @Service
 public class InternacaoService {
@@ -30,17 +34,20 @@ public class InternacaoService {
     private final PacienteRepository pacienteRepository;
     private final QuartoRepository quartoRepository;
     private final HistoricoRepository historicoRepository;
+    private final ProfissionalRepository profissionalRepository;
 
     public InternacaoService(
             InternacaoRepository internacaoRepository,
             PacienteRepository pacienteRepository,
             QuartoRepository quartoRepository,
-            HistoricoRepository historicoRepository) {
+            HistoricoRepository historicoRepository,
+            ProfissionalRepository profissionalRepository) {
 
         this.internacaoRepository = internacaoRepository;
         this.pacienteRepository = pacienteRepository;
         this.quartoRepository = quartoRepository;
         this.historicoRepository = historicoRepository;
+        this.profissionalRepository = profissionalRepository;
     }
 
     @Transactional
@@ -57,6 +64,11 @@ public class InternacaoService {
                     "Paciente já possui internação ativa.");
         }
 
+        Profissional profissional = profissionalRepository
+        .findById(request.registroProfissional())
+        .orElseThrow(() -> new EntityNotFoundException(
+                "Profissional não encontrado: " + request.registroProfissional()));
+
         Quarto quarto = quartoRepository
                 .buscarPorNumeroComBloqueio(request.numeroQuarto())
                 .orElseThrow(() -> new EntityNotFoundException(
@@ -70,7 +82,7 @@ public class InternacaoService {
 
         Internacao internacao = new Internacao(
                 paciente,
-                null,
+                profissional,
                 request.observacoes(),
                 LocalDateTime.now(),
                 quarto,
@@ -108,25 +120,15 @@ public class InternacaoService {
         }
 
         boolean somenteAtivas = ativa == null || ativa;
-        String cpf = CpfUtils.somenteDigitos(cpfPaciente);
+        Filtro<Internacao> daSituacao = i -> somenteAtivas ? i.estaAtiva() : !i.estaAtiva();
+        Filtro<Internacao> doQuarto = i -> numeroQuarto == null
+                || (i.getQuarto() != null && i.getQuarto().getNumero() == numeroQuarto);
 
         return internacaoRepository.findAll().stream()
-                .filter(internacao -> somenteAtivas
-                        ? internacao.estaAtiva()
-                        : !internacao.estaAtiva())
-                .filter(internacao -> de == null
-                        || (internacao.getHorario() != null
-                        && !internacao.getHorario().isBefore(de)))
-                .filter(internacao -> ate == null
-                        || (internacao.getHorario() != null
-                        && !internacao.getHorario().isAfter(ate)))
-                .filter(internacao -> numeroQuarto == null
-                        || (internacao.getQuarto() != null
-                        && internacao.getQuarto().getNumero() == numeroQuarto))
-                .filter(internacao -> cpf == null
-                        || (internacao.getPaciente() != null
-                        && cpf.equals(CpfUtils.somenteDigitos(
-                        internacao.getPaciente().getCpf()))))
+                .filter(daSituacao)
+                .filter(Filtros.porPeriodo(de, ate))
+                .filter(doQuarto)
+                .filter(Filtros.porPaciente(cpfPaciente))
                 .map(this::toResponse)
                 .toList();
     }
