@@ -31,14 +31,19 @@ public class PortoesDoCeuController {
         return "agenda";
     }
 
-    @GetMapping("/cadastro-paciente")
-    public String cadastroPaciente() {
-        return "cadastro-paciente";
+    @GetMapping("/quartos")
+    public String quartos() {
+        return "quartos";
     }
 
-    @GetMapping("/cadastro-profissional")
-    public String cadastroProfissional() {
-        return "cadastro-profissional";
+    @GetMapping("/procedimentos")
+    public String procedimentos() {
+        return "procedimentos";
+    }
+
+    @GetMapping("/atendimentos")
+    public String atendimentos() {
+        return "atendimentos";
     }
 
     @GetMapping("/sobre-nos")

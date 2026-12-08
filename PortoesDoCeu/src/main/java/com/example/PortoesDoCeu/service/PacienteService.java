@@ -41,7 +41,7 @@ public class PacienteService {
     }
     @Transactional public void excluir(String cpf) {
         Paciente p=entidade(cpf);
-        if (internacoes.existsByPacienteCpfAndDataAltaIsNull(cpf)) throw new RegraNegocioException("Não é possível excluir paciente com internação ativa.");
+        if (internacoes.existsByPacienteCpfAndDataAltaEfetivaIsNull(cpf)) throw new RegraNegocioException("Não é possível excluir paciente com internação ativa.");
         pacientes.delete(p);
     }
     private String texto(String valor) { return valor == null || valor.isBlank() ? null : valor.trim().toLowerCase(); }

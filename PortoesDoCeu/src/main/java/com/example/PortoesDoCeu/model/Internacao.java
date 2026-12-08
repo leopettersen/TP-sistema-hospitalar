@@ -187,11 +187,4 @@ public class Internacao extends Atendimento {
     public LocalDateTime getDataAltaEfetiva() {
         return dataAltaEfetiva;
     }
-
-    /**
-     * Alias para manter compatibilidade com a resposta atual da API.
-     */
-    public LocalDateTime getDataAlta() {
-        return dataAltaEfetiva;
-    }
 }
