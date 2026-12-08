@@ -22,14 +22,37 @@ Exemplo de corpo: `{"cpf":"12345678901","nome":"Maria Silva","dataNascimento":"1
 
 Para especialista, informe `especialidade`; para cirurgião, informe `areaCirurgica` (enum `TipoCirurgia`).
 
-## Consultas e emergências
-- `GET /consultas` — lista consultas e emergências, ordenadas por horário.
-- `GET /consultas?status=AGENDADA&modalidade=ROTINA&de=2026-12-01T00:00:00&ate=2026-12-31T23:59:59&cpfPaciente=12345678901&registroProfissional=CRM12345` — filtra por status, modalidade (`ROTINA`, `ESPECIALIZADA`, `EMERGENCIA`), período (inclusivo), paciente e profissional. O filtro `status` vale apenas para consultas; emergências usam `estagioEmergencia`.
-- `GET /consultas/{id}` — consulta registro.
-- `POST /consultas` — cria modalidade `ROTINA`, `ESPECIALIZADA` ou `EMERGENCIA`.
-- `PATCH /consultas/{id}/status` — recebe `{"acao":"CONFIRMAR"}`, `INICIAR`, `CONCLUIR`, `CANCELAR` ou `NAO_COMPARECEU` conforme modalidade e regras de transição.
+## Atendimentos (consultas e emergências)
+Os endpoints unificam consultas (`ROTINA`, `ESPECIALIZADA`) e emergências (`EMERGENCIA`) em `/api/atendimentos`.
 
-Rotina exige profissional `CLINICO`; especializada exige `ESPECIALISTA` e especialidade compatível; emergência exige prioridade `BAIXA`, `MODERADA`, `ALTA` ou `CRITICA`.
+- `GET /atendimentos` — lista atendimentos, ordenados por horário por padrão.
+- `GET /atendimentos?status=AGENDADO&modalidade=ROTINA&estagio=AGUARDANDO&ordenarPor=prioridade&de=2026-12-01T00:00:00&ate=2026-12-31T23:59:59&cpfPaciente=12345678901&registroProfissional=CRM12345` — todos os parâmetros são opcionais:
+  - `status`: situação do atendimento (enum `Situacao`, ver abaixo). Vale para consultas; emergências não usam este filtro.
+  - `modalidade`: `ROTINA`, `ESPECIALIZADA` ou `EMERGENCIA`.
+  - `estagio`: estágio de emergência (`AGUARDANDO`, `INICIADO`, `CONCLUIDO`). Vale só para emergências.
+  - `ordenarPor`: `prioridade` ordena as emergências da mais crítica para a menos crítica. Sem o parâmetro, a ordenação é por horário.
+  - `de` / `ate`: período inclusivo, em ISO-8601.
+  - `cpfPaciente` e `registroProfissional`: filtram por paciente e profissional.
+- `GET /atendimentos/{id}` — consulta um atendimento pelo ID (UUID).
+- `POST /atendimentos` — cria um atendimento (ver corpo abaixo).
+- `PATCH /atendimentos/{id}/status` — executa uma transição, recebendo `{"acao":"..."}`.
+
+Corpo do `POST` (campos de uma consulta de rotina):
+`{"cpfPaciente":"12345678901","registroProfissional":"CRM12345","horario":"2026-12-10T10:00:00","modalidade":"ROTINA","motivo":"Retorno de pressão alta","observacoes":"Trazer exames"}`
+
+Campos por modalidade:
+- `ROTINA`: exige profissional da categoria `CLINICO`; `motivo` é opcional.
+- `ESPECIALIZADA`: exige profissional da categoria `ESPECIALISTA` e a `especialidade` compatível.
+- `EMERGENCIA`: `prioridade` é obrigatória (`BAIXA`, `MODERADA`, `ALTA` ou `CRITICA`) e o profissional é opcional.
+
+Ações de `PATCH /atendimentos/{id}/status`:
+- Consultas: `CONFIRMAR` (AGENDADO → CONFIRMADO), `INICIAR` (CONFIRMADO → EM_ANDAMENTO), `CONCLUIR` (EM_ANDAMENTO → CONCLUIDO), `CANCELAR` (AGENDADO ou CONFIRMADO → CANCELADO) e `NAO_COMPARECEU` (CONFIRMADO → NAO_COMPARECEU).
+- Emergências: `INICIAR` (AGUARDANDO → INICIADO) e `CONCLUIR` (INICIADO → CONCLUIDO).
+Ações fora dessas transições retornam erro.
+
+Valores do enum `Situacao` (status de consultas): `AGENDADO`, `CONFIRMADO`, `EM_ANDAMENTO`, `CONCLUIDO`, `CANCELADO`, `NAO_COMPARECEU`.
+
+Campos da resposta: `id`, `modalidade`, `cpfPaciente`, `nomePaciente`, `registroProfissional`, `nomeProfissional`, `horario`, `observacoes`, `status`, `motivo`, `especialidade`, `prioridade`, `estagioEmergencia`.
 
 ## Quartos
 - `GET /quartos?situacao=LIVRE&tipo=UTI&andar=2&disponivel=true` — lista e filtra por situação, tipo, andar e disponibilidade (quarto com leito livre e situação `LIVRE`/`OCUPADO`).
@@ -62,8 +85,8 @@ Exemplo de corpo: `{"cpfPaciente":"12345678901","registroCirurgiao":"CRM12345","
 O profissional informado deve ser um cirurgião e a `tipoCirurgia` deve corresponder à área cirúrgica dele. Transições válidas: `AGENDADO → EM_ANDAMENTO` (`INICIAR`), `EM_ANDAMENTO → CONCLUIDO` (`CONCLUIR`) e `AGENDADO → CANCELADO` (`CANCELAR`).
 
 ## Indicadores
-- `GET /indicadores?de=2026-12-01T00:00:00&ate=2026-12-31T23:59:59` — retorna contagens agregadas para o dashboard. `de`/`ate` são opcionais e filtram consultas, emergências, procedimentos e internações pelo horário de entrada.
-- Campos: `pacientes`, `profissionais`, `profissionaisPorCategoria`, `consultasAgendadas` (AGENDADA + CONFIRMADA), `consultasPorStatus`, `emergenciasPorEstagio`, `internacoesAtivas`, `quartosPorSituacao`, `quartosDisponiveis`, `leitosDisponiveis`, `procedimentosPorStatus` e `proximasConsultas` (até 5, de agora em diante).
+- `GET /indicadores?de=2026-12-01T00:00:00&ate=2026-12-31T23:59:59` — retorna contagens agregadas para o dashboard. `de` e `ate` são opcionais e filtram atendimentos, procedimentos e internações pelo horário de entrada.
+- Campos: `pacientes`, `profissionais`, `profissionaisPorCategoria`, `atendimentosAgendados`, `atendimentosRealizados`, `atendimentosPorStatus`, `atendimentosPorModalidade`, `atendimentosPorProfissional`, `emergenciasPorEstagio`, `internacoesAtivas`, `quartosPorSituacao`, `quartosDisponiveis`, `quartosOcupados`, `leitosDisponiveis`, `procedimentosPorStatus` e `proximosAtendimentos` (até 5, a partir de agora).
 
 Exemplo de resposta:
 ```json
@@ -71,15 +94,19 @@ Exemplo de resposta:
   "pacientes": 34,
   "profissionais": 12,
   "profissionaisPorCategoria": { "CLINICO": 5, "ESPECIALISTA": 4, "CIRURGIAO": 3 },
-  "consultasAgendadas": 20,
-  "consultasPorStatus": { "AGENDADA": 15, "CONFIRMADA": 5, "CONCLUIDA": 8 },
+  "atendimentosAgendados": 20,
+  "atendimentosRealizados": 8,
+  "atendimentosPorStatus": { "AGENDADO": 15, "CONFIRMADO": 5, "CONCLUIDO": 8 },
+  "atendimentosPorModalidade": { "ROTINA": 14, "ESPECIALIZADA": 6, "EMERGENCIA": 3 },
+  "atendimentosPorProfissional": { "CRM12345": 9 },
   "emergenciasPorEstagio": { "AGUARDANDO": 2, "INICIADO": 1 },
   "internacoesAtivas": 5,
   "quartosPorSituacao": { "LIVRE": 10, "OCUPADO": 4, "EM_LIMPEZA": 1 },
   "quartosDisponiveis": 12,
+  "quartosOcupados": 4,
   "leitosDisponiveis": 18,
   "procedimentosPorStatus": { "AGENDADO": 3, "CONCLUIDO": 7 },
-  "proximasConsultas": []
+  "proximosAtendimentos": []
 }
 ```
 
