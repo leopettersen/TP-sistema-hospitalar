@@ -1,3 +1,4 @@
+
 package com.example.PortoesDoCeu.repository;
 
 import java.util.List;
@@ -20,5 +21,7 @@ public interface InternacaoRepository extends JpaRepository<Internacao, UUID> {
     boolean existsByPacienteCpfAndDataAltaEfetivaIsNull(String cpf);
 
     boolean existsByQuartoNumero(int numeroQuarto);
+
+    List<Internacao> findByPacienteCpfOrderByHorarioDesc(String cpf);
 
 }
