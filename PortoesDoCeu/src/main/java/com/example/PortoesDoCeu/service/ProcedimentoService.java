@@ -26,7 +26,6 @@ import com.example.PortoesDoCeu.repository.PacienteRepository;
 import com.example.PortoesDoCeu.repository.ProcedimentoCirurgicoRepository;
 import com.example.PortoesDoCeu.repository.ProfissionalRepository;
 import com.example.PortoesDoCeu.repository.SalaCirurgicaRepository;
-import com.example.PortoesDoCeu.util.CpfUtils;
 import com.example.PortoesDoCeu.model.Filtros;
 
 @Service

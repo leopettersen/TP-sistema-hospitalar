@@ -21,7 +21,9 @@ import com.example.PortoesDoCeu.repository.HistoricoRepository;
 import com.example.PortoesDoCeu.repository.InternacaoRepository;
 import com.example.PortoesDoCeu.repository.PacienteRepository;
 import com.example.PortoesDoCeu.repository.QuartoRepository;
-import com.example.PortoesDoCeu.util.CpfUtils;
+import com.example.PortoesDoCeu.model.Filtros;
+import com.example.PortoesDoCeu.model.interfaces.Filtro;
+
 
 @Service
 public class InternacaoService {
@@ -108,25 +110,15 @@ public class InternacaoService {
         }
 
         boolean somenteAtivas = ativa == null || ativa;
-        String cpf = CpfUtils.somenteDigitos(cpfPaciente);
+        Filtro<Internacao> daSituacao = i -> somenteAtivas ? i.estaAtiva() : !i.estaAtiva();
+        Filtro<Internacao> doQuarto = i -> numeroQuarto == null
+                || (i.getQuarto() != null && i.getQuarto().getNumero() == numeroQuarto);
 
         return internacaoRepository.findAll().stream()
-                .filter(internacao -> somenteAtivas
-                        ? internacao.estaAtiva()
-                        : !internacao.estaAtiva())
-                .filter(internacao -> de == null
-                        || (internacao.getHorario() != null
-                        && !internacao.getHorario().isBefore(de)))
-                .filter(internacao -> ate == null
-                        || (internacao.getHorario() != null
-                        && !internacao.getHorario().isAfter(ate)))
-                .filter(internacao -> numeroQuarto == null
-                        || (internacao.getQuarto() != null
-                        && internacao.getQuarto().getNumero() == numeroQuarto))
-                .filter(internacao -> cpf == null
-                        || (internacao.getPaciente() != null
-                        && cpf.equals(CpfUtils.somenteDigitos(
-                        internacao.getPaciente().getCpf()))))
+                .filter(daSituacao)
+                .filter(Filtros.porPeriodo(de, ate))
+                .filter(doQuarto)
+                .filter(Filtros.porPaciente(cpfPaciente))
                 .map(this::toResponse)
                 .toList();
     }

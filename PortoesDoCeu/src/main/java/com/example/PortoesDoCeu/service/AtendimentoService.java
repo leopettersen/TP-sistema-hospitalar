@@ -30,7 +30,6 @@ import com.example.PortoesDoCeu.repository.EspecializadaRepository;
 import com.example.PortoesDoCeu.repository.PacienteRepository;
 import com.example.PortoesDoCeu.repository.ProfissionalRepository;
 import com.example.PortoesDoCeu.repository.RotinaRepository;
-import com.example.PortoesDoCeu.util.CpfUtils;
 import com.example.PortoesDoCeu.model.Filtros;
 import com.example.PortoesDoCeu.model.interfaces.Filtro;
 
