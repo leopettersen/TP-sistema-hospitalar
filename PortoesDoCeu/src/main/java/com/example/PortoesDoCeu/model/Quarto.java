@@ -9,6 +9,8 @@ import jakarta.persistence.Entity;
 import jakarta.persistence.EnumType;
 import jakarta.persistence.Enumerated;
 import jakarta.persistence.Id;
+import jakarta.persistence.PrePersist;
+import jakarta.persistence.PreUpdate;
 
 @Entity
 public class Quarto {
@@ -35,6 +37,20 @@ public class Quarto {
 
     @Enumerated(EnumType.STRING)
     private TipoQuarto tipoQuarto;
+
+    /*
+     * Coluna legada "situacao_atual" (NOT NULL, sem valor padrão) presente no
+     * esquema do banco. Mantida em sincronia com a situação efetiva do quarto
+     * para que INSERT/UPDATE não falhem com erro 1364.
+     */
+    @Column(name = "situacao_atual", length = 20)
+    private String situacaoAtual;
+
+    @PrePersist
+    @PreUpdate
+    private void sincronizarSituacaoAtual() {
+        this.situacaoAtual = getSituacao().name();
+    }
 
     protected Quarto() {
         this.situacaoOperacional = SituacaoQuarto.LIVRE;
