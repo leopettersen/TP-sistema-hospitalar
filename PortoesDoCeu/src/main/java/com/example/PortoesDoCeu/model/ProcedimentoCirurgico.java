@@ -1,6 +1,6 @@
-
 package com.example.PortoesDoCeu.model;
 
+import java.time.Duration;
 import java.time.LocalDateTime;
 import java.util.UUID;
 
@@ -16,6 +16,8 @@ import jakarta.persistence.ManyToOne;
 
 @Entity
 public class ProcedimentoCirurgico extends Atendimento {
+
+    public static final Duration DURACAO_PADRAO_CIRURGIA = Duration.ofHours(2);
 
     private String descricao;
 
@@ -41,7 +43,6 @@ public class ProcedimentoCirurgico extends Atendimento {
         super();
     }
 
-    // Construtor antigo: mantém compatibilidade com ProcedimentoService.
     public ProcedimentoCirurgico(
             Paciente paciente,
             Cirurgiao cirurgiao,
@@ -60,7 +61,6 @@ public class ProcedimentoCirurgico extends Atendimento {
         this.tipoCirurgia = tipoCirurgia;
     }
 
-    // Construtor com sala e período.
     public ProcedimentoCirurgico(
             UUID id,
             Paciente paciente,
@@ -197,5 +197,18 @@ public class ProcedimentoCirurgico extends Atendimento {
 
     public StatusProcedimento getStatus() {
         return status;
+    }
+
+    @Override
+    public boolean ocupaAgenda() {
+        return status == StatusProcedimento.AGENDADO
+                || status == StatusProcedimento.EM_ANDAMENTO;
+    }
+
+    @Override
+    public Duration duracao() {
+        return periodo != null
+                ? Duration.between(periodo.inicio(), periodo.fim())
+                : DURACAO_PADRAO_CIRURGIA;
     }
 }

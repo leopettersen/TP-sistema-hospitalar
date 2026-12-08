@@ -1,0 +1,236 @@
+package com.example.PortoesDoCeu.service;
+
+import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertNull;
+import static org.junit.jupiter.api.Assertions.assertThrows;
+import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.ArgumentMatchers.eq;
+import static org.mockito.Mockito.never;
+import static org.mockito.Mockito.verify;
+import static org.mockito.Mockito.when;
+
+import java.time.LocalDate;
+import java.time.LocalDateTime;
+import java.util.List;
+import java.util.Optional;
+
+import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.extension.ExtendWith;
+import org.mockito.Mock;
+import org.mockito.junit.jupiter.MockitoExtension;
+
+import com.example.PortoesDoCeu.dto.request.ConsultaRequest;
+import com.example.PortoesDoCeu.dto.response.ConsultaResponse;
+import com.example.PortoesDoCeu.exception.AtendimentoIndisponivelException;
+import com.example.PortoesDoCeu.exception.ProfissionalIncompativelException;
+import com.example.PortoesDoCeu.exception.RegraNegocioException;
+import com.example.PortoesDoCeu.model.Clinico;
+import com.example.PortoesDoCeu.model.Emergencia;
+import com.example.PortoesDoCeu.model.Especialista;
+import com.example.PortoesDoCeu.model.Especializada;
+import com.example.PortoesDoCeu.model.Paciente;
+import com.example.PortoesDoCeu.model.Rotina;
+import com.example.PortoesDoCeu.model.enums.Prioridade;
+import com.example.PortoesDoCeu.model.enums.Situacao;
+import com.example.PortoesDoCeu.repository.AtendimentoRepository;
+import com.example.PortoesDoCeu.repository.EmergenciaRepository;
+import com.example.PortoesDoCeu.repository.EspecializadaRepository;
+import com.example.PortoesDoCeu.repository.PacienteRepository;
+import com.example.PortoesDoCeu.repository.ProfissionalRepository;
+import com.example.PortoesDoCeu.repository.RotinaRepository;
+
+@ExtendWith(MockitoExtension.class)
+class ConsultaServiceTest {
+
+    @Mock
+    private AtendimentoRepository atendimentos;
+
+    @Mock
+    private PacienteRepository pacientes;
+
+    @Mock
+    private ProfissionalRepository profissionais;
+
+    @Mock
+    private RotinaRepository rotinas;
+
+    @Mock
+    private EspecializadaRepository especializadas;
+
+    @Mock
+    private EmergenciaRepository emergencias;
+
+    private ConsultaService service;
+    private Paciente paciente;
+    private Clinico clinico;
+    private Especialista cardiologista;
+    private LocalDateTime horario;
+
+    @BeforeEach
+    void configurar() {
+        // DisponibilidadeService real, apoiado no mesmo repositório simulado.
+        service = new ConsultaService(
+                atendimentos, pacientes, profissionais, rotinas, especializadas, emergencias,
+                new DisponibilidadeService(atendimentos));
+
+        paciente = new Paciente("12345678900", "Paciente de teste",
+                LocalDate.of(1990, 1, 1), null, null, null, null);
+        clinico = new Clinico("CRM1", "Dra. Ana", null, null, null);
+        cardiologista = new Especialista("CRM2", "Dr. Bruno", "Cardiologia", null, null, null);
+        horario = LocalDateTime.now().plusDays(1).withHour(10).withMinute(0).withSecond(0).withNano(0);
+    }
+
+    private void pacienteExiste() {
+        when(pacientes.findById(paciente.getCpf())).thenReturn(Optional.of(paciente));
+    }
+
+    private ConsultaRequest rotina(String registro) {
+        return new ConsultaRequest(paciente.getCpf(), registro, horario, null,
+                "ROTINA", "Check-up", null, null);
+    }
+
+    private ConsultaRequest especializada(String registro, String especialidade) {
+        return new ConsultaRequest(paciente.getCpf(), registro, horario, null,
+                "ESPECIALIZADA", null, especialidade, null);
+    }
+
+    @Test
+    void deveAgendarConsultaDeRotinaComClinico() {
+        pacienteExiste();
+        when(profissionais.findById("CRM1")).thenReturn(Optional.of(clinico));
+        when(rotinas.save(any(Rotina.class))).thenAnswer(i -> i.getArgument(0));
+
+        ConsultaResponse resposta = service.criar(rotina("CRM1"));
+
+        assertEquals("ROTINA", resposta.modalidade());
+        assertEquals(Situacao.AGENDADO, resposta.status());
+        assertEquals("CRM1", resposta.registroProfissional());
+    }
+
+    @Test
+    void deveAgendarConsultaEspecializadaComEspecialistaDaMesmaEspecialidade() {
+        pacienteExiste();
+        when(profissionais.findById("CRM2")).thenReturn(Optional.of(cardiologista));
+        when(especializadas.save(any(Especializada.class))).thenAnswer(i -> i.getArgument(0));
+
+        ConsultaResponse resposta = service.criar(especializada("CRM2", "cardiologia"));
+
+        assertEquals("ESPECIALIZADA", resposta.modalidade());
+        assertEquals(Situacao.AGENDADO, resposta.status());
+    }
+
+    @Test
+    void consultaDeRotinaExigeClinico() {
+        pacienteExiste();
+        when(profissionais.findById("CRM2")).thenReturn(Optional.of(cardiologista));
+
+        assertThrows(ProfissionalIncompativelException.class, () -> service.criar(rotina("CRM2")));
+
+        verify(rotinas, never()).save(any());
+    }
+
+    @Test
+    void consultaEspecializadaExigeEspecialista() {
+        pacienteExiste();
+        when(profissionais.findById("CRM1")).thenReturn(Optional.of(clinico));
+
+        assertThrows(ProfissionalIncompativelException.class,
+                () -> service.criar(especializada("CRM1", "Cardiologia")));
+
+        verify(especializadas, never()).save(any());
+    }
+
+    @Test
+    void consultaEspecializadaExigeMesmaEspecialidade() {
+        pacienteExiste();
+        when(profissionais.findById("CRM2")).thenReturn(Optional.of(cardiologista));
+
+        assertThrows(ProfissionalIncompativelException.class,
+                () -> service.criar(especializada("CRM2", "Neurologia")));
+
+        verify(especializadas, never()).save(any());
+    }
+
+    @Test
+    void naoDevePermitirDuasConsultasDoProfissionalNoMesmoHorario() {
+        pacienteExiste();
+        when(profissionais.findById("CRM1")).thenReturn(Optional.of(clinico));
+
+        Rotina existente = new Rotina(null, new Paciente("99999999999", "Outro", LocalDate.of(1980, 1, 1),
+                null, null, null, null), clinico, null, horario, "Outro motivo");
+        existente.agendarConsulta();
+        when(atendimentos.findByProfissionalRegistroAndHorarioBetween(
+                eq("CRM1"), any(LocalDateTime.class), any(LocalDateTime.class)))
+                .thenReturn(List.of(existente));
+
+        assertThrows(AtendimentoIndisponivelException.class, () -> service.criar(rotina("CRM1")));
+
+        verify(rotinas, never()).save(any());
+    }
+
+    @Test
+    void naoDevePermitirDoisAtendimentosSimultaneosDoPaciente() {
+        pacienteExiste();
+        when(profissionais.findById("CRM1")).thenReturn(Optional.of(clinico));
+
+        Rotina existente = new Rotina(null, paciente, cardiologista, null, horario, "Outro motivo");
+        existente.agendarConsulta();
+        when(atendimentos.findByPacienteCpfAndHorarioBetween(
+                eq(paciente.getCpf()), any(LocalDateTime.class), any(LocalDateTime.class)))
+                .thenReturn(List.of(existente));
+
+        assertThrows(AtendimentoIndisponivelException.class, () -> service.criar(rotina("CRM1")));
+
+        verify(rotinas, never()).save(any());
+    }
+
+    @Test
+    void consultaCanceladaLiberaHorarioDoProfissional() {
+        pacienteExiste();
+        when(profissionais.findById("CRM1")).thenReturn(Optional.of(clinico));
+        when(rotinas.save(any(Rotina.class))).thenAnswer(i -> i.getArgument(0));
+
+        Rotina cancelada = new Rotina(null, paciente, clinico, null, horario, "Cancelada");
+        cancelada.agendarConsulta();
+        cancelada.cancelarConsulta();
+        when(atendimentos.findByProfissionalRegistroAndHorarioBetween(
+                eq("CRM1"), any(LocalDateTime.class), any(LocalDateTime.class)))
+                .thenReturn(List.of(cancelada));
+
+        ConsultaResponse resposta = service.criar(rotina("CRM1"));
+
+        assertEquals(Situacao.AGENDADO, resposta.status());
+    }
+
+    @Test
+    void emergenciaPodeSerCriadaSemProfissional() {
+        pacienteExiste();
+        when(emergencias.save(any(Emergencia.class))).thenAnswer(i -> i.getArgument(0));
+
+        ConsultaResponse resposta = service.criar(new ConsultaRequest(
+                paciente.getCpf(), null, horario, null, "EMERGENCIA", null, null, Prioridade.CRITICA));
+
+        assertEquals("EMERGENCIA", resposta.modalidade());
+        assertEquals(Prioridade.CRITICA, resposta.prioridade());
+        assertNull(resposta.registroProfissional());
+    }
+
+    @Test
+    void emergenciaExigePrioridade() {
+        pacienteExiste();
+
+        assertThrows(RegraNegocioException.class, () -> service.criar(new ConsultaRequest(
+                paciente.getCpf(), null, horario, null, "EMERGENCIA", null, null, null)));
+
+        verify(emergencias, never()).save(any());
+    }
+
+    @Test
+    void deveRejeitarModalidadeInvalida() {
+        pacienteExiste();
+
+        assertThrows(RegraNegocioException.class, () -> service.criar(new ConsultaRequest(
+                paciente.getCpf(), null, horario, null, "TELECONSULTA", null, null, null)));
+    }
+}

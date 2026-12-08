@@ -10,17 +10,22 @@ import org.springframework.transaction.annotation.Transactional;
 
 import com.example.PortoesDoCeu.dto.request.ProcedimentoRequest;
 import com.example.PortoesDoCeu.dto.response.ProcedimentoResponse;
+import com.example.PortoesDoCeu.exception.AtendimentoIndisponivelException;
 import com.example.PortoesDoCeu.exception.EntityNotFoundException;
+import com.example.PortoesDoCeu.exception.ProfissionalIncompativelException;
 import com.example.PortoesDoCeu.exception.RegraNegocioException;
 import com.example.PortoesDoCeu.model.Cirurgiao;
 import com.example.PortoesDoCeu.model.Paciente;
+import com.example.PortoesDoCeu.model.Periodo;
 import com.example.PortoesDoCeu.model.ProcedimentoCirurgico;
 import com.example.PortoesDoCeu.model.Profissional;
+import com.example.PortoesDoCeu.model.SalaCirurgica;
 import com.example.PortoesDoCeu.model.enums.StatusProcedimento;
 import com.example.PortoesDoCeu.model.enums.TipoCirurgia;
 import com.example.PortoesDoCeu.repository.PacienteRepository;
 import com.example.PortoesDoCeu.repository.ProcedimentoCirurgicoRepository;
 import com.example.PortoesDoCeu.repository.ProfissionalRepository;
+import com.example.PortoesDoCeu.repository.SalaCirurgicaRepository;
 import com.example.PortoesDoCeu.util.CpfUtils;
 
 @Service
@@ -29,12 +34,17 @@ public class ProcedimentoService {
     private final ProcedimentoCirurgicoRepository procedimentos;
     private final PacienteRepository pacientes;
     private final ProfissionalRepository profissionais;
+    private final SalaCirurgicaRepository salas;
+    private final DisponibilidadeService disponibilidade;
 
     public ProcedimentoService(ProcedimentoCirurgicoRepository procedimentos,
-            PacienteRepository pacientes, ProfissionalRepository profissionais) {
+            PacienteRepository pacientes, ProfissionalRepository profissionais,
+            SalaCirurgicaRepository salas, DisponibilidadeService disponibilidade) {
         this.procedimentos = procedimentos;
         this.pacientes = pacientes;
         this.profissionais = profissionais;
+        this.salas = salas;
+        this.disponibilidade = disponibilidade;
     }
 
     @Transactional
@@ -48,21 +58,43 @@ public class ProcedimentoService {
                         "Profissional não encontrado: " + r.registroCirurgiao()));
 
         if (!(profissional instanceof Cirurgiao cirurgiao)) {
-            throw new RegraNegocioException("Procedimento cirúrgico exige um cirurgião.");
+            throw new ProfissionalIncompativelException("Procedimento cirúrgico exige um cirurgião.");
         }
 
         if (cirurgiao.getAreaCirurgica() != r.tipoCirurgia()) {
-            throw new RegraNegocioException(
+            throw new ProfissionalIncompativelException(
                     "O tipo de cirurgia informado não corresponde à área do cirurgião.");
         }
 
+        Periodo periodo = periodoDe(r);
+
+        disponibilidade.validar(paciente, cirurgiao, periodo);
+
+        SalaCirurgica sala = salas.findById(r.salaCirurgica())
+                .orElseGet(() -> salas.save(new SalaCirurgica(r.salaCirurgica(), 0)));
+
+        if (!sala.estaLivre(periodo)) {
+            throw new AtendimentoIndisponivelException(
+                    "A sala cirúrgica " + sala.getNumero() + " já está reservada nesse período.");
+        }
+
         ProcedimentoCirurgico procedimento = new ProcedimentoCirurgico(
-                paciente, cirurgiao, r.descricao(), r.tipoCirurgia(), r.dataHoraPrevista());
+                null, paciente, cirurgiao, r.descricao(), sala, periodo, r.tipoCirurgia());
         procedimento.setObservacoes(r.observacoes());
         procedimento.setObservacoesPreOperatorias(r.observacoesPreOperatorias());
         procedimento.setObservacoesPosOperatorias(r.observacoesPosOperatorias());
 
+        procedimento.agendar();
+
         return resposta(procedimentos.save(procedimento));
+    }
+
+    private Periodo periodoDe(ProcedimentoRequest r) {
+        long minutos = r.duracaoMinutos() != null
+                ? r.duracaoMinutos()
+                : ProcedimentoCirurgico.DURACAO_PADRAO_CIRURGIA.toMinutes();
+
+        return new Periodo(r.dataHoraPrevista(), r.dataHoraPrevista().plusMinutes(minutos));
     }
 
     @Transactional(readOnly = true)
@@ -135,6 +167,8 @@ public class ProcedimentoService {
                 p.getStatus(),
                 p.getObservacoes(),
                 p.getObservacoesPreOperatorias(),
-                p.getObservacoesPosOperatorias());
+                p.getObservacoesPosOperatorias(),
+                p.getSala() != null ? p.getSala().getNumero() : null,
+                p.getPeriodo() != null ? p.getPeriodo().fim() : null);
     }
 }

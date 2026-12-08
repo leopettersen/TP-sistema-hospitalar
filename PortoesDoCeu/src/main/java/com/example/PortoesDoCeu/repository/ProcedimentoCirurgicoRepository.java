@@ -14,4 +14,6 @@ public interface ProcedimentoCirurgicoRepository
     List<ProcedimentoCirurgico> findByPacienteCpf(String cpf);
 
     List<ProcedimentoCirurgico> findByStatus(StatusProcedimento status);
+
+    List<ProcedimentoCirurgico> findByProfissionalRegistro(String registro);
 }

@@ -1,4 +1,3 @@
-
 package com.example.PortoesDoCeu.service;
 
 import java.time.LocalDateTime;
@@ -11,7 +10,6 @@ import org.springframework.transaction.annotation.Transactional;
 
 import com.example.PortoesDoCeu.dto.request.ConsultaRequest;
 import com.example.PortoesDoCeu.dto.response.ConsultaResponse;
-import com.example.PortoesDoCeu.exception.AtendimentoIndisponivelException;
 import com.example.PortoesDoCeu.exception.EntityNotFoundException;
 import com.example.PortoesDoCeu.exception.ProfissionalIncompativelException;
 import com.example.PortoesDoCeu.exception.RegraNegocioException;
@@ -41,6 +39,7 @@ public class ConsultaService {
     private final RotinaRepository rotinas;
     private final EspecializadaRepository especializadas;
     private final EmergenciaRepository emergencias;
+    private final DisponibilidadeService disponibilidade;
 
     public ConsultaService(
             AtendimentoRepository atendimentos,
@@ -48,7 +47,8 @@ public class ConsultaService {
             ProfissionalRepository profissionais,
             RotinaRepository rotinas,
             EspecializadaRepository especializadas,
-            EmergenciaRepository emergencias) {
+            EmergenciaRepository emergencias,
+            DisponibilidadeService disponibilidade) {
 
         this.atendimentos = atendimentos;
         this.pacientes = pacientes;
@@ -56,6 +56,7 @@ public class ConsultaService {
         this.rotinas = rotinas;
         this.especializadas = especializadas;
         this.emergencias = emergencias;
+        this.disponibilidade = disponibilidade;
     }
 
     @Transactional
@@ -73,12 +74,7 @@ public class ConsultaService {
                             "Profissional não encontrado: " + r.registroProfissional()));
         }
 
-        if (atendimentos.existsByPacienteCpfAndHorario(paciente.getCpf(), r.horario())) {
-            throw new AtendimentoIndisponivelException(
-                    "O paciente já possui um atendimento neste horário.");
-        }
-
-        verificarProfissionalLivre(profissional, r.horario());
+        disponibilidade.validar(paciente, profissional, r.horario());
 
         String modalidade = r.modalidade().trim().toUpperCase();
 
@@ -251,27 +247,6 @@ public class ConsultaService {
         if (a instanceof Especializada) return "ESPECIALIZADA";
         if (a instanceof Emergencia) return "EMERGENCIA";
         return "ATENDIMENTO";
-    }
-
-    private void verificarProfissionalLivre(
-            Profissional profissional,
-            LocalDateTime horario) {
-
-        if (profissional == null || horario == null) {
-            return;
-        }
-
-        boolean ocupado = atendimentos
-                .findByProfissionalRegistroAndHorario(
-                        profissional.getRegistro(), horario)
-                .stream()
-                .anyMatch(Atendimento::ocupaAgenda);
-
-        if (ocupado) {
-            throw new AtendimentoIndisponivelException(
-                    "O profissional " + profissional.getNome()
-                            + " já possui atendimento em " + horario + ".");
-        }
     }
 
     private ConsultaResponse resposta(Atendimento a) {

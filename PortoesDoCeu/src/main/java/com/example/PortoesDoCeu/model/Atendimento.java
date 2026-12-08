@@ -1,5 +1,6 @@
 package com.example.PortoesDoCeu.model;
 
+import java.time.Duration;
 import java.time.LocalDateTime;
 import java.util.UUID;
 
@@ -18,6 +19,9 @@ import jakarta.persistence.ManyToOne;
 @Entity
 @Inheritance(strategy = InheritanceType.SINGLE_TABLE)
 public abstract class Atendimento {
+
+    /** Duração assumida para atendimentos que não informam o próprio período. */
+    public static final Duration DURACAO_PADRAO = Duration.ofMinutes(30);
 
     @Id
     @GeneratedValue(strategy = GenerationType.UUID)
@@ -85,7 +89,22 @@ public abstract class Atendimento {
     }
 
     public boolean ocupaAgenda() {
-        return situacao != null && situacao != Situacao.CANCELADO && situacao != Situacao.NAO_COMPARECEU;
+        return situacao != null
+                && situacao != Situacao.CANCELADO
+                && situacao != Situacao.NAO_COMPARECEU
+                && situacao != Situacao.CONCLUIDO;
+    }
+
+    public Duration duracao() {
+        return DURACAO_PADRAO;
+    }
+
+    /**
+     * Intervalo em que o atendimento ocupa profissional e paciente.
+     * Começa em {@code horario} e dura {@link #duracao()}.
+     */
+    public Periodo periodoOcupado() {
+        return horario == null ? null : new Periodo(horario, horario.plus(duracao()));
     }
 
     public UUID getId() {
