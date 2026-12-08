@@ -3,7 +3,7 @@ package com.example.PortoesDoCeu.controller;
 import org.springframework.stereotype.Controller;
 import org.springframework.web.bind.annotation.GetMapping;
 
-@Controller 
+@Controller
 public class PortoesDoCeuController {
 
     @GetMapping("/")
@@ -12,12 +12,12 @@ public class PortoesDoCeuController {
     }
 
     @GetMapping("/pacientes")
-    public String pacientes(){
+    public String pacientes() {
         return "pacientes";
     }
 
     @GetMapping("/profissionais")
-    public String profissionais(){
+    public String profissionais() {
         return "profissionais";
     }
 
@@ -29,6 +29,11 @@ public class PortoesDoCeuController {
     @GetMapping("/agenda")
     public String agenda() {
         return "agenda";
+    }
+
+    @GetMapping("/internacoes")
+    public String internacoes() {
+        return "internacoes";
     }
 
     @GetMapping("/quartos")

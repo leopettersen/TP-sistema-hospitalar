@@ -94,6 +94,61 @@
             return numeros.replace(/(\d{3})(\d{3})(\d{3})(\d{2})/, '$1.$2.$3-$4');
         },
 
+        pad(numero) {
+            return String(numero).padStart(2, '0');
+        },
+
+        // Valor no formato de <input type="datetime-local">, no fuso LOCAL.
+        // Não use toISOString(): ele devolve UTC e, no Brasil, fica 3h no futuro.
+        paraInputLocal(data) {
+            const d = data || new Date();
+            return d.getFullYear() + '-' + Api.pad(d.getMonth() + 1) + '-' + Api.pad(d.getDate()) +
+                'T' + Api.pad(d.getHours()) + ':' + Api.pad(d.getMinutes());
+        },
+
+        // Valor no formato de <input type="date">, no fuso LOCAL.
+        paraInputData(data) {
+            const d = data || new Date();
+            return d.getFullYear() + '-' + Api.pad(d.getMonth() + 1) + '-' + Api.pad(d.getDate());
+        },
+
+        // LocalDateTime da API ("2026-12-10T10:00:00") -> "10/12/2026 10:00".
+        formatarDataHora(valor) {
+            if (!valor) {
+                return '-';
+            }
+
+            const d = new Date(valor);
+
+            if (isNaN(d.getTime())) {
+                return valor;
+            }
+
+            return Api.pad(d.getDate()) + '/' + Api.pad(d.getMonth() + 1) + '/' + d.getFullYear() +
+                ' ' + Api.pad(d.getHours()) + ':' + Api.pad(d.getMinutes());
+        },
+
+        // LocalDate da API ("2026-12-10") -> "10/12/2026" (sem passar por Date, evita deslocar o dia).
+        formatarData(valor) {
+            if (!valor) {
+                return '-';
+            }
+
+            const partes = String(valor).split('-');
+            return partes.length === 3 ? partes[2] + '/' + partes[1] + '/' + partes[0] : valor;
+        },
+
+        // Preenche um <select> a partir de uma lista.
+        preencherSelect(select, itens, valor, rotulo, textoVazio) {
+            const vazio = textoVazio == null ? 'Selecione' : textoVazio;
+
+            select.innerHTML = '<option value="">' + Api.escapeHtml(vazio) + '</option>' +
+                itens.map(function (item) {
+                    return '<option value="' + Api.escapeHtml(valor(item)) + '">' +
+                        Api.escapeHtml(rotulo(item)) + '</option>';
+                }).join('');
+        },
+
         mostrarMensagem(elemento, texto, tipo) {
             const alvo = typeof elemento === 'string'
                 ? document.getElementById(elemento)

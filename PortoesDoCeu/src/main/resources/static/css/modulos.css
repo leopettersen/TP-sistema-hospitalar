@@ -1,0 +1,109 @@
+
+.modulo{padding:2rem;max-width:1500px;width:100%;margin:0 auto}.titulo-modulo{display:flex;justify-content:space-between;align-items:center;margin:1rem 0 1.5rem}.titulo-modulo h1{font-size:2rem;margin:.35rem 0;color:#18351d}.titulo-modulo p{color:#66736a}.section-label{font-size:.72rem;letter-spacing:.12em;color:#397b43;font-weight:700}
+.barra-acoes{display:flex;justify-content:space-between;gap:1rem;flex-wrap:wrap;margin:1.2rem 0}.filtros{display:flex;gap:.6rem;flex-wrap:wrap}.modulo button{border:0;border-radius:6px;padding:.7rem 1rem;background:#005409;color:#fff;font-weight:600;cursor:pointer}.modulo button:hover{background:#08751a}.modulo button.secundario{background:#68756b}.modulo input,.modulo select,.modulo textarea{width:100%;padding:.7rem;border:1px solid #ccd5cd;border-radius:6px;background:white;font:inherit}.filtros input,.filtros select{width:auto;min-width:150px}.tabela-wrap{overflow-x:auto;background:#fff;border:1px solid #e1e8e1;border-radius:9px;margin:1rem 0}.modulo table{width:100%;border-collapse:collapse;min-width:780px}.modulo th,.modulo td{text-align:left;padding:.85rem .9rem;border-bottom:1px solid #e8eee8;font-size:.88rem}.modulo th{background:#edf4ed;color:#294c2e}.modulo tr:last-child td{border-bottom:0}.painel-form{background:#fff;border:1px solid #e1e8e1;border-radius:9px;padding:1.2rem;margin:1.2rem 0}.painel-form h2{font-size:1.1rem;margin-bottom:1rem;color:#244c2b}.form-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:1rem}.form-grid label{display:flex;flex-direction:column;gap:.4rem;font-size:.85rem;font-weight:600;color:#455348}.form-grid .coluna-total{grid-column:1/-1}.form-acoes{display:flex;gap:.6rem;align-items:end}.duas-colunas{display:grid;grid-template-columns:1.3fr 1fr;gap:1rem}.status{display:inline-block;padding:.25rem .55rem;border-radius:20px;background:#edf4ed;font-size:.75rem;font-weight:700}.acoes-tabela{display:flex;gap:.35rem;flex-wrap:wrap}.acoes-tabela button{padding:.4rem .55rem;font-size:.75rem}.acoes-tabela .perigo{background:#a52b2b}.acoes-tabela .neutro{background:#68756b}.oculto{display:none!important}
+@media(max-width:800px){.modulo{padding:1rem}.duas-colunas{grid-template-columns:1fr}.form-grid{grid-template-columns:1fr}.form-grid .coluna-total{grid-column:auto}.titulo-modulo h1{font-size:1.55rem}}
+
+/* ---------- Janelas (substituem prompt()/confirm()) ---------- */
+.janela-fundo {
+    position: fixed;
+    inset: 0;
+    background: rgba(0, 0, 0, 0.45);
+    display: none;
+    align-items: center;
+    justify-content: center;
+    padding: 1rem;
+    z-index: 100;
+}
+
+.janela-fundo.aberta {
+    display: flex;
+}
+
+.janela {
+    background: #fff;
+    border-radius: 10px;
+    padding: 1.4rem;
+    width: 100%;
+    max-width: 440px;
+    box-shadow: 0 20px 50px rgba(0, 0, 0, 0.25);
+}
+
+.janela h2 {
+    font-size: 1.15rem;
+    color: #244c2b;
+    margin-bottom: 0.4rem;
+}
+
+.janela p {
+    color: #66736a;
+    font-size: 0.88rem;
+    margin-bottom: 1rem;
+}
+
+.janela label {
+    display: flex;
+    flex-direction: column;
+    gap: 0.4rem;
+    font-size: 0.85rem;
+    font-weight: 600;
+    color: #455348;
+}
+
+.janela .form-acoes {
+    justify-content: flex-end;
+    margin-top: 1.2rem;
+}
+
+.modulo button.perigo {
+    background: #a52b2b;
+}
+
+.modulo button.perigo:hover {
+    background: #8d2119;
+}
+
+/* ---------- Detalhes de formulário e tabelas ---------- */
+.dica {
+    font-size: 0.75rem;
+    font-weight: 400;
+    color: #66736a;
+}
+
+.modulo td small {
+    display: block;
+    color: #66736a;
+    font-size: 0.72rem;
+}
+
+.status.status-ok {
+    background: #e6f4ea;
+    color: #1e6b2f;
+}
+
+.status.status-alerta {
+    background: #fff4d6;
+    color: #8a5a00;
+}
+
+.status.status-erro {
+    background: #fdecea;
+    color: #8a1c13;
+}
+
+.status.status-neutro {
+    background: #eceff1;
+    color: #455a64;
+}
+
+.modulo input:disabled,
+.modulo select:disabled {
+    background: #f1f3f1;
+    color: #6b766d;
+    cursor: not-allowed;
+}
+
+.texto-vazio {
+    text-align: center;
+    color: #777;
+    font-style: italic;
+}

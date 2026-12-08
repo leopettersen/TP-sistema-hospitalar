@@ -79,3 +79,108 @@
 .atendimento-table tr:last-child td {
     border-bottom: none;
 }
+
+/* ---------- Indicadores por período ---------- */
+.container-indicadores {
+    max-width: 1100px;
+    margin: 0 auto;
+    padding: 40px 9% 0;
+}
+
+.container-indicadores h2 {
+    color: #252525;
+    font-size: 28px;
+    font-weight: normal;
+    margin-bottom: 16px;
+    text-align: center;
+}
+
+.filtro-periodo {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 12px;
+    align-items: end;
+    justify-content: center;
+    margin-bottom: 24px;
+}
+
+.filtro-periodo label {
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+    font-size: 13px;
+    font-weight: bold;
+    color: #455348;
+}
+
+.filtro-periodo input {
+    padding: 8px 10px;
+    border: 1px solid #ccd5cd;
+    border-radius: 6px;
+    font: inherit;
+}
+
+.filtro-periodo button {
+    padding: 9px 16px;
+    border: 0;
+    border-radius: 6px;
+    background: #005409;
+    color: #fff;
+    font-weight: bold;
+    cursor: pointer;
+}
+
+.filtro-periodo button.secundario {
+    background: #68756b;
+}
+
+.grade-indicadores {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(240px, 1fr));
+    gap: 20px;
+}
+
+.painel-indicador {
+    background: #fff;
+    border: 1px solid #e3e3e3;
+    border-radius: 7px;
+    padding: 16px 18px;
+}
+
+.painel-indicador h3 {
+    font-size: 15px;
+    color: #244c2b;
+    margin-bottom: 10px;
+}
+
+.painel-indicador ul {
+    list-style: none;
+}
+
+.painel-indicador li {
+    display: flex;
+    justify-content: space-between;
+    gap: 12px;
+    padding: 6px 0;
+    border-bottom: 1px solid #eef2ee;
+    font-size: 14px;
+}
+
+.painel-indicador li:last-child {
+    border-bottom: 0;
+}
+
+.painel-indicador li strong {
+    color: #005409;
+}
+
+.painel-indicador .texto-vazio {
+    display: block;
+    border: 0;
+}
+
+.container-info .info-box p {
+    font-size: 28px;
+    font-weight: bold;
+    color: #005409;
+}

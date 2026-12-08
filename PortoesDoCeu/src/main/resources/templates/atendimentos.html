@@ -1,0 +1,163 @@
+<!doctype html>
+<html xmlns:th="http://www.thymeleaf.org" lang="pt-BR">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>Atendimentos | Portões do Céu</title>
+    <link rel="icon" type="image/png" th:href="@{/images/logo-sem-texto.png}">
+    <link rel="stylesheet" th:href="@{/css/style.css}">
+    <link rel="stylesheet" th:href="@{/css/api-ui.css}">
+    <link rel="stylesheet" th:href="@{/css/modulos.css}">
+</head>
+
+<body>
+    <div class="layout-wrapper">
+        <nav th:replace="~{fragments/nav}"></nav>
+
+        <main class="main">
+            <header th:replace="~{fragments/header}"></header>
+
+            <section class="modulo">
+                <div class="titulo-modulo">
+                    <div>
+                        <span class="section-label">GESTÃO HOSPITALAR</span>
+                        <h1>Atendimentos</h1>
+                        <p>Agendamento e acompanhamento de consultas e emergências.</p>
+                    </div>
+                </div>
+
+                <div id="mensagem-atendimentos" class="mensagem oculto"></div>
+
+                <section class="painel-form">
+                    <h2>Agendar atendimento</h2>
+                    <form id="form-atendimento" class="form-grid">
+                        <label>Modalidade
+                            <select id="modalidade" required>
+                                <option value="ROTINA">Rotina (clínico geral)</option>
+                                <option value="ESPECIALIZADA">Especializada (especialista)</option>
+                                <option value="EMERGENCIA">Emergência</option>
+                            </select>
+                        </label>
+                        <label>Paciente
+                            <select id="cpfPaciente" required>
+                                <option value="">Selecione</option>
+                            </select>
+                        </label>
+                        <label>Profissional
+                            <select id="registroProfissional">
+                                <option value="">Selecione</option>
+                            </select>
+                            <span class="dica" id="dica-profissional"></span>
+                        </label>
+                        <label>Data e hora
+                            <input id="horario" type="datetime-local" required>
+                        </label>
+                        <label id="campo-motivo">Motivo
+                            <input id="motivo" maxlength="255">
+                        </label>
+                        <label id="campo-especialidade" class="oculto">Especialidade
+                            <input id="especialidade" readonly placeholder="Definida pelo profissional escolhido">
+                        </label>
+                        <label id="campo-prioridade" class="oculto">Prioridade
+                            <select id="prioridade">
+                                <option value="BAIXA">Baixa</option>
+                                <option value="MODERADA">Moderada</option>
+                                <option value="ALTA">Alta</option>
+                                <option value="CRITICA">Crítica</option>
+                            </select>
+                        </label>
+                        <label class="coluna-total">Observações
+                            <textarea id="observacoes" rows="2"></textarea>
+                        </label>
+                        <div class="form-acoes">
+                            <button type="submit">Agendar atendimento</button>
+                        </div>
+                    </form>
+                </section>
+
+                <section class="painel-form">
+                    <h2>Filtros</h2>
+                    <div class="form-grid">
+                        <label>Status
+                            <select id="f-status">
+                                <option value="">Todos</option>
+                                <option value="AGENDADO">Agendado</option>
+                                <option value="CONFIRMADO">Confirmado</option>
+                                <option value="EM_ANDAMENTO">Em andamento</option>
+                                <option value="CONCLUIDO">Concluído</option>
+                                <option value="CANCELADO">Cancelado</option>
+                                <option value="NAO_COMPARECEU">Não compareceu</option>
+                            </select>
+                        </label>
+                        <label>Modalidade
+                            <select id="f-modalidade">
+                                <option value="">Todas</option>
+                                <option value="ROTINA">Rotina</option>
+                                <option value="ESPECIALIZADA">Especializada</option>
+                                <option value="EMERGENCIA">Emergência</option>
+                            </select>
+                        </label>
+                        <label>Estágio da emergência
+                            <select id="f-estagio">
+                                <option value="">Todos</option>
+                                <option value="AGUARDANDO">Aguardando</option>
+                                <option value="INICIADO">Iniciado</option>
+                                <option value="CONCLUIDO">Concluído</option>
+                            </select>
+                        </label>
+                        <label>Ordenar por
+                            <select id="f-ordenar">
+                                <option value="">Horário</option>
+                                <option value="prioridade">Prioridade (emergências primeiro)</option>
+                            </select>
+                        </label>
+                        <label>De
+                            <input id="f-de" type="date">
+                        </label>
+                        <label>Até
+                            <input id="f-ate" type="date">
+                        </label>
+                        <label>CPF do paciente
+                            <input id="f-cpf" placeholder="CPF">
+                        </label>
+                        <label>Profissional
+                            <select id="f-profissional">
+                                <option value="">Todos</option>
+                            </select>
+                        </label>
+                        <div class="form-acoes">
+                            <button type="button" id="filtrar">Aplicar filtros</button>
+                            <button type="button" id="limpar" class="secundario">Limpar</button>
+                        </div>
+                    </div>
+                </section>
+
+                <div class="tabela-wrap">
+                    <table>
+                        <thead>
+                            <tr>
+                                <th>Data</th>
+                                <th>Paciente</th>
+                                <th>Profissional</th>
+                                <th>Modalidade</th>
+                                <th>Detalhes</th>
+                                <th>Status / estágio</th>
+                                <th>Ações</th>
+                            </tr>
+                        </thead>
+                        <tbody id="lista-atendimentos">
+                            <tr><td colspan="7" class="texto-vazio">Carregando...</td></tr>
+                        </tbody>
+                    </table>
+                </div>
+            </section>
+        </main>
+    </div>
+
+    <script th:src="@{/js/api.js}"></script>
+    <script th:src="@{/js/header.js}"></script>
+    <script th:src="@{/js/atendimentos.js}"></script>
+</body>
+
+</html>

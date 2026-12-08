@@ -1,0 +1,149 @@
+<!doctype html>
+<html xmlns:th="http://www.thymeleaf.org" lang="pt-BR">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>Internações | Portões do Céu</title>
+    <link rel="icon" type="image/png" th:href="@{/images/logo-sem-texto.png}">
+    <link rel="stylesheet" th:href="@{/css/style.css}">
+    <link rel="stylesheet" th:href="@{/css/api-ui.css}">
+    <link rel="stylesheet" th:href="@{/css/modulos.css}">
+</head>
+
+<body>
+    <div class="layout-wrapper">
+        <nav th:replace="~{fragments/nav}"></nav>
+
+        <main class="main">
+            <header th:replace="~{fragments/header}"></header>
+
+            <section class="modulo">
+                <div class="titulo-modulo">
+                    <div>
+                        <span class="section-label">GESTÃO HOSPITALAR</span>
+                        <h1>Internações</h1>
+                        <p>Gerencie admissões, altas e transferências de quarto.</p>
+                    </div>
+                </div>
+
+                <div id="mensagem-internacoes" class="mensagem oculto"></div>
+
+                <div class="duas-colunas">
+                    <section class="painel-form">
+                        <h2>Nova internação</h2>
+                        <form id="form-internacao" class="form-grid">
+                            <label>Paciente
+                                <select id="cpfPaciente" required>
+                                    <option value="">Selecione o paciente</option>
+                                </select>
+                            </label>
+                            <label>Profissional responsável
+                                <select id="registroProfissional" required>
+                                    <option value="">Selecione o profissional</option>
+                                </select>
+                            </label>
+                            <label>Quarto disponível
+                                <select id="numeroQuarto" required>
+                                    <option value="">Selecione o quarto</option>
+                                </select>
+                            </label>
+                            <label>Alta prevista
+                                <input id="altaPrevista" type="date" required>
+                            </label>
+                            <label class="coluna-total">Observações
+                                <textarea id="observacoes" rows="3"></textarea>
+                            </label>
+                            <div class="form-acoes">
+                                <button type="submit">Internar paciente</button>
+                            </div>
+                        </form>
+                    </section>
+
+                    <section class="painel-form">
+                        <h2>Filtros</h2>
+                        <div class="form-grid">
+                            <label>Situação
+                                <select id="f-ativa">
+                                    <option value="">Todas</option>
+                                    <option value="true">Ativas</option>
+                                    <option value="false">Finalizadas</option>
+                                </select>
+                            </label>
+                            <label>CPF do paciente
+                                <input id="f-cpf" placeholder="CPF">
+                            </label>
+                            <label>Número do quarto
+                                <input id="f-quarto" type="number" min="1">
+                            </label>
+                            <div class="form-acoes">
+                                <button type="button" id="filtrar">Aplicar filtros</button>
+                                <button type="button" id="limpar" class="secundario">Limpar</button>
+                            </div>
+                        </div>
+                    </section>
+                </div>
+
+                <div class="tabela-wrap">
+                    <table>
+                        <thead>
+                            <tr>
+                                <th>Paciente</th>
+                                <th>Quarto</th>
+                                <th>Entrada</th>
+                                <th>Alta prevista</th>
+                                <th>Alta efetiva</th>
+                                <th>Responsável</th>
+                                <th>Status</th>
+                                <th>Ações</th>
+                            </tr>
+                        </thead>
+                        <tbody id="lista-internacoes">
+                            <tr><td colspan="8" class="texto-vazio">Carregando...</td></tr>
+                        </tbody>
+                    </table>
+                </div>
+            </section>
+        </main>
+    </div>
+
+    <!-- Janela: registrar alta -->
+    <div class="janela-fundo" id="janela-alta">
+        <form class="janela" id="form-alta">
+            <h2>Registrar alta</h2>
+            <p id="alta-paciente"></p>
+            <div id="mensagem-alta" class="mensagem oculto" style="margin:0 0 1rem"></div>
+            <label>Data e hora da alta
+                <input type="datetime-local" id="dataAlta" required>
+            </label>
+            <div class="form-acoes">
+                <button type="button" class="secundario" data-fechar="janela-alta">Cancelar</button>
+                <button type="submit">Confirmar alta</button>
+            </div>
+        </form>
+    </div>
+
+    <!-- Janela: transferir de quarto -->
+    <div class="janela-fundo" id="janela-transferencia">
+        <form class="janela" id="form-transferencia">
+            <h2>Transferir de quarto</h2>
+            <p id="transferencia-paciente"></p>
+            <div id="mensagem-transferencia" class="mensagem oculto" style="margin:0 0 1rem"></div>
+            <label>Novo quarto
+                <select id="novoNumeroQuarto" required>
+                    <option value="">Selecione o quarto</option>
+                </select>
+            </label>
+            <div class="form-acoes">
+                <button type="button" class="secundario" data-fechar="janela-transferencia">Cancelar</button>
+                <button type="submit">Transferir</button>
+            </div>
+        </form>
+    </div>
+
+    <script th:src="@{/js/api.js}"></script>
+    <script th:src="@{/js/header.js}"></script>
+    <script th:src="@{/js/internacoes.js}"></script>
+</body>
+
+</html>

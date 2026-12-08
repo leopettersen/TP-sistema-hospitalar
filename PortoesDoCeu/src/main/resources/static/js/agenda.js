@@ -2,7 +2,7 @@
     const URL_ATENDIMENTOS = '/api/atendimentos';
     const MSG = 'mensagem-agenda';
     const HORARIOS_PADRAO = ['08:00', '08:40', '09:20', '10:00', '10:40', '11:20'];
-    const STATUS_IGNORADOS = ['CANCELADA', 'NAO_COMPARECEU'];
+    const STATUS_IGNORADOS = ['CANCELADO', 'NAO_COMPARECEU'];
 
     let atendimentos = [];
     let inicioSemana = inicioDaSemana(new Date());
@@ -48,9 +48,12 @@
         const fim = adicionarDias(inicioSemana, 6);
         fim.setHours(23, 59, 59, 0);
 
+        const registro = el('filtro-profissional').value;
+
         return URL_ATENDIMENTOS +
             '?de=' + encodeURIComponent(formatarIsoLocal(inicioSemana)) +
-            '&ate=' + encodeURIComponent(formatarIsoLocal(fim));
+            '&ate=' + encodeURIComponent(formatarIsoLocal(fim)) +
+            (registro ? '&registroProfissional=' + encodeURIComponent(registro) : '');
     }
 
     function interpretarHorario(valor) {
@@ -82,7 +85,7 @@
     function criarConteudoCelula(itens) {
         return itens.map(function (item) {
             const atendimento = item.atendimento;
-            const concluida = atendimento.status === 'CONCLUIDA';
+            const concluida = atendimento.status === 'CONCLUIDO';
             const titulo = (atendimento.modalidade || 'ATENDIMENTO') + (atendimento.status ? ' - ' + atendimento.status : '');
 
             return '<span class="atendimento-agenda' + (concluida ? ' concluida' : '') + '" title="' + Api.escapeHtml(titulo) + '">' +
@@ -142,7 +145,25 @@
         }
     }
 
+    async function carregarProfissionais() {
+        try {
+            const lista = (await Api.get('/api/profissionais')) || [];
+            const select = el('filtro-profissional');
+
+            lista.forEach(function (profissional) {
+                const opcao = document.createElement('option');
+                opcao.value = profissional.registro;
+                opcao.textContent = profissional.nome;
+                select.appendChild(opcao);
+            });
+        } catch (erro) {
+            Api.mostrarMensagem(MSG, erro.message, 'erro');
+        }
+    }
+
     function configurarEventos() {
+        el('filtro-profissional').addEventListener('change', carregar);
+
         el('semana-anterior').addEventListener('click', function (evento) {
             evento.preventDefault();
             inicioSemana = adicionarDias(inicioSemana, -7);
@@ -158,6 +179,7 @@
 
     document.addEventListener('DOMContentLoaded', function () {
         configurarEventos();
+        carregarProfissionais();
         carregar();
     });
 })();

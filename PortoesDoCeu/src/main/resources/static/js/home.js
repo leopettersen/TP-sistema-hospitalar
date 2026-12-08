@@ -52,9 +52,45 @@
         });
     }
 
+    function rotulo(chave) {
+        return String(chave).replace(/_/g, ' ');
+    }
+
+    function renderizarLista(id, mapa) {
+        const lista = el(id);
+        const entradas = Object.entries(mapa || {});
+
+        if (!entradas.length) {
+            lista.innerHTML = '<li class="texto-vazio">Sem dados no período.</li>';
+            return;
+        }
+
+        lista.innerHTML = entradas.map(function (par) {
+            return '<li><span>' + Api.escapeHtml(rotulo(par[0])) + '</span><strong>' +
+                Api.escapeHtml(par[1]) + '</strong></li>';
+        }).join('');
+    }
+
+    function montarUrl() {
+        const parametros = new URLSearchParams();
+        const de = el('periodo-de').value;
+        const ate = el('periodo-ate').value;
+
+        if (de) {
+            parametros.set('de', de + 'T00:00:00');
+        }
+
+        if (ate) {
+            parametros.set('ate', ate + 'T23:59:59');
+        }
+
+        const query = parametros.toString();
+        return URL_INDICADORES + (query ? '?' + query : '');
+    }
+
     async function carregar() {
         try {
-            const dados = await Api.get(URL_INDICADORES);
+            const dados = await Api.get(montarUrl());
 
             if (!dados) {
                 return;
@@ -69,6 +105,11 @@
                 ? (dados.procedimentosPorStatus.AGENDADO || 0)
                 : 0);
 
+            renderizarLista('lista-por-modalidade', dados.atendimentosPorModalidade);
+            renderizarLista('lista-por-profissional', dados.atendimentosPorProfissional);
+            renderizarLista('lista-quartos-situacao', dados.quartosPorSituacao);
+            renderizarLista('lista-procedimentos-status', dados.procedimentosPorStatus);
+
             renderizarProximos(dados.proximosAtendimentos);
             Api.limparMensagem(MSG);
         } catch (erro) {
@@ -76,5 +117,18 @@
         }
     }
 
-    document.addEventListener('DOMContentLoaded', carregar);
+    document.addEventListener('DOMContentLoaded', function () {
+        el('form-periodo').addEventListener('submit', function (evento) {
+            evento.preventDefault();
+            carregar();
+        });
+
+        el('periodo-limpar').addEventListener('click', function () {
+            el('periodo-de').value = '';
+            el('periodo-ate').value = '';
+            carregar();
+        });
+
+        carregar();
+    });
 })();

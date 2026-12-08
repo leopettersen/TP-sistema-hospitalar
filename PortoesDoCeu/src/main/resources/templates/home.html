@@ -47,6 +47,40 @@
                 </div>
             </div>
 
+            <div class="container-indicadores">
+                <h2>Indicadores do período</h2>
+
+                <form id="form-periodo" class="filtro-periodo">
+                    <label>De
+                        <input type="date" id="periodo-de">
+                    </label>
+                    <label>Até
+                        <input type="date" id="periodo-ate">
+                    </label>
+                    <button type="submit">Aplicar</button>
+                    <button type="button" id="periodo-limpar" class="secundario">Limpar</button>
+                </form>
+
+                <div class="grade-indicadores">
+                    <div class="painel-indicador">
+                        <h3>Atendimentos por modalidade</h3>
+                        <ul id="lista-por-modalidade"></ul>
+                    </div>
+                    <div class="painel-indicador">
+                        <h3>Atendimentos por profissional</h3>
+                        <ul id="lista-por-profissional"></ul>
+                    </div>
+                    <div class="painel-indicador">
+                        <h3>Quartos por situação</h3>
+                        <ul id="lista-quartos-situacao"></ul>
+                    </div>
+                    <div class="painel-indicador">
+                        <h3>Procedimentos por status</h3>
+                        <ul id="lista-procedimentos-status"></ul>
+                    </div>
+                </div>
+            </div>
+
             <div class="container-atendimentos">
                 <h2>Próximos Atendimentos</h2>
                 <table class="atendimento-table">
