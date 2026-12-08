@@ -9,6 +9,7 @@ import jakarta.validation.constraints.Positive;
 
 public record InternacaoRequest(
         @NotBlank String cpfPaciente,
+        @NotBlank String registroProfissional,
         @Positive int numeroQuarto,
         String observacoes,
         @NotNull @FutureOrPresent LocalDate altaPrevista) {
