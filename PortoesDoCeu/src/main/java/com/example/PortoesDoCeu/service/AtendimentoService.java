@@ -31,6 +31,8 @@ import com.example.PortoesDoCeu.repository.PacienteRepository;
 import com.example.PortoesDoCeu.repository.ProfissionalRepository;
 import com.example.PortoesDoCeu.repository.RotinaRepository;
 import com.example.PortoesDoCeu.util.CpfUtils;
+import com.example.PortoesDoCeu.model.Filtros;
+import com.example.PortoesDoCeu.model.interfaces.Filtro;
 
 @Service
 public class AtendimentoService {
@@ -176,11 +178,6 @@ public class AtendimentoService {
                     "Modalidade inválida. Use ROTINA, ESPECIALIZADA ou EMERGENCIA.");
         }
 
-        String cpf = CpfUtils.somenteDigitos(cpfPaciente);
-
-        String registro = registroProfissional == null || registroProfissional.isBlank()
-                ? null : registroProfissional.trim();
-
         Comparator<Atendimento> comparador;
         if ("prioridade".equalsIgnoreCase(ordenarPor)) {
             OrdenacaoEmergenciaPorPrioridade ord = new OrdenacaoEmergenciaPorPrioridade();
@@ -199,25 +196,22 @@ public class AtendimentoService {
                     Comparator.nullsLast(Comparator.naturalOrder()));
         }
 
+        Filtro<Atendimento> ehConsultaOuEmergencia = a -> a instanceof Rotina
+                || a instanceof Especializada
+                || a instanceof Emergencia;
+        Filtro<Atendimento> daModalidade = a -> modalidadeFiltro == null
+                || modalidadeFiltro.equals(modalidadeDe(a));
+        Filtro<Atendimento> doEstagio = a -> estagio == null
+                || (a instanceof Emergencia e && e.getEstagio() == estagio);
+
         return atendimentos.findAll().stream()
-                .filter(a -> a instanceof Rotina
-                        || a instanceof Especializada
-                        || a instanceof Emergencia)
-                .filter(a -> de == null
-                        || (a.getHorario() != null && !a.getHorario().isBefore(de)))
-                .filter(a -> ate == null
-                        || (a.getHorario() != null && !a.getHorario().isAfter(ate)))
-                .filter(a -> cpf == null
-                        || (a.getPaciente() != null
-                        && cpf.equals(CpfUtils.somenteDigitos(a.getPaciente().getCpf()))))
-                .filter(a -> registro == null
-                        || (a.getProfissional() != null
-                        && registro.equals(a.getProfissional().getRegistro())))
-                .filter(a -> modalidadeFiltro == null
-                        || modalidadeFiltro.equals(modalidadeDe(a)))
-                .filter(a -> status == null || a.getSituacao() == status)
-                .filter(a -> estagio == null
-                        || (a instanceof Emergencia e && e.getEstagio() == estagio))
+                .filter(ehConsultaOuEmergencia)
+                .filter(Filtros.porPeriodo(de, ate))
+                .filter(Filtros.porPaciente(cpfPaciente))
+                .filter(Filtros.porProfissional(registroProfissional))
+                .filter(daModalidade)
+                .filter(Filtros.porSituacao(status))
+                .filter(doEstagio)
                 .sorted(comparador)
                 .map(this::resposta)
                 .toList();
