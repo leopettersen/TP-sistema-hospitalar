@@ -1,4 +1,3 @@
-
 package com.example.PortoesDoCeu.service;
 
 import java.time.LocalDateTime;
@@ -10,7 +9,7 @@ import java.util.stream.Collectors;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
-import com.example.PortoesDoCeu.dto.response.ConsultaResponse;
+import com.example.PortoesDoCeu.dto.response.AtendimentoResponse;
 import com.example.PortoesDoCeu.dto.response.IndicadoresResponse;
 import com.example.PortoesDoCeu.dto.response.InternacaoResponse;
 import com.example.PortoesDoCeu.dto.response.ProcedimentoResponse;
@@ -19,6 +18,7 @@ import com.example.PortoesDoCeu.dto.response.QuartoResponse;
 import com.example.PortoesDoCeu.model.ProcedimentoCirurgico;
 import com.example.PortoesDoCeu.model.enums.Situacao;
 import com.example.PortoesDoCeu.model.enums.SituacaoQuarto;
+import com.example.PortoesDoCeu.model.interfaces.Indicador;
 import com.example.PortoesDoCeu.repository.AtendimentoRepository;
 
 @Service
@@ -28,7 +28,7 @@ public class IndicadorService {
 
     private final PacienteService pacientes;
     private final ProfissionalService profissionais;
-    private final ConsultaService consultas;
+    private final AtendimentoService atendimentos;
     private final InternacaoService internacoes;
     private final QuartoService quartos;
     private final ProcedimentoService procedimentos;
@@ -37,7 +37,7 @@ public class IndicadorService {
     public IndicadorService(
             PacienteService pacientes,
             ProfissionalService profissionais,
-            ConsultaService consultas,
+            AtendimentoService atendimentos,
             InternacaoService internacoes,
             QuartoService quartos,
             ProcedimentoService procedimentos,
@@ -45,7 +45,7 @@ public class IndicadorService {
 
         this.pacientes = pacientes;
         this.profissionais = profissionais;
-        this.consultas = consultas;
+        this.atendimentos = atendimentos;
         this.internacoes = internacoes;
         this.quartos = quartos;
         this.procedimentos = procedimentos;
@@ -72,32 +72,33 @@ public class IndicadorService {
             }
         }
 
-        List<ConsultaResponse> listaConsultas =
-                consultas.listar(null, null, de, ate, null, null);
+        List<AtendimentoResponse> listaAtendimentos =
+                atendimentos.listar(null, null, de, ate, null, null);
 
-        Map<String, Long> consultasPorStatus = new LinkedHashMap<>();
+        Map<String, Long> atendimentosPorStatus = new LinkedHashMap<>();
         Map<String, Long> emergenciasPorEstagio = new LinkedHashMap<>();
-        long consultasAgendadas = 0;
+        long atendimentosAgendados = 0;
+        long atendimentosRealizados = 0;
 
-        for (ConsultaResponse consulta : listaConsultas) {
-
-            if ("EMERGENCIA".equals(consulta.modalidade())) {
-                String estagio = consulta.estagioEmergencia() == null
+        for (AtendimentoResponse atendimento : listaAtendimentos) {
+            if ("EMERGENCIA".equals(atendimento.modalidade())) {
+                String estagio = atendimento.estagioEmergencia() == null
                         ? "AGUARDANDO"
-                        : consulta.estagioEmergencia();
-
+                        : atendimento.estagioEmergencia();
                 emergenciasPorEstagio.merge(estagio, 1L, Long::sum);
                 continue;
             }
 
-            String status = consulta.status() == null
+            String status = atendimento.status() == null
                     ? "AGENDADO"
-                    : consulta.status().name();
-
-            consultasPorStatus.merge(status, 1L, Long::sum);
+                    : atendimento.status().name();
+            atendimentosPorStatus.merge(status, 1L, Long::sum);
 
             if (status.equals("AGENDADO") || status.equals("CONFIRMADO")) {
-                consultasAgendadas++;
+                atendimentosAgendados++;
+            }
+            if (status.equals("CONCLUIDO")) {
+                atendimentosRealizados++;
             }
         }
 
@@ -146,16 +147,43 @@ public class IndicadorService {
                     procedimento.status().name(), 1L, Long::sum);
         }
 
-        LocalDateTime agora = LocalDateTime.now();
+        Indicador<List<AtendimentoResponse>, Map<String, Long>> porModalidadeAtendimento =
+                lista -> lista.stream()
+                        .collect(Collectors.groupingBy(
+                                AtendimentoResponse::modalidade,
+                                LinkedHashMap::new,
+                                Collectors.counting()));
+        Map<String, Long> atendimentosPorModalidade =
+                new LinkedHashMap<>(porModalidadeAtendimento.calcular(listaAtendimentos));
+        atendimentosPorModalidade.put("PROCEDIMENTO", (long) listaProcedimentos.size());
+        atendimentosPorModalidade.put("INTERNACAO", (long) listaInternacoes.size());
 
-        List<ConsultaResponse> proximasConsultas =
-                consultas.listar(null, null, agora, null, null, null).stream()
-                        .filter(consulta ->
-                                "ROTINA".equals(consulta.modalidade())
-                                        || "ESPECIALIZADA".equals(consulta.modalidade()))
-                        .filter(consulta ->
-                                consulta.status() == Situacao.AGENDADO
-                                        || consulta.status() == Situacao.CONFIRMADO)
+        Indicador<List<AtendimentoResponse>, Map<String, Long>> porProfissionalAtendimento =
+                lista -> lista.stream()
+                        .filter(a -> a.nomeProfissional() != null && !a.nomeProfissional().isBlank())
+                        .collect(Collectors.groupingBy(
+                                AtendimentoResponse::nomeProfissional,
+                                LinkedHashMap::new,
+                                Collectors.counting()));
+        Indicador<List<ProcedimentoResponse>, Map<String, Long>> porProfissionalProcedimento =
+                lista -> lista.stream()
+                        .filter(p -> p.nomeCirurgiao() != null && !p.nomeCirurgiao().isBlank())
+                        .collect(Collectors.groupingBy(
+                                ProcedimentoResponse::nomeCirurgiao,
+                                LinkedHashMap::new,
+                                Collectors.counting()));
+        Map<String, Long> atendimentosPorProfissional =
+                new LinkedHashMap<>(porProfissionalAtendimento.calcular(listaAtendimentos));
+        porProfissionalProcedimento.calcular(listaProcedimentos)
+                .forEach((k, v) -> atendimentosPorProfissional.merge(k, v, Long::sum));
+
+        LocalDateTime agora = LocalDateTime.now();
+        List<AtendimentoResponse> proximosAtendimentos =
+                atendimentos.listar(null, null, agora, null, null, null).stream()
+                        .filter(atendimento -> "ROTINA".equals(atendimento.modalidade())
+                                || "ESPECIALIZADA".equals(atendimento.modalidade()))
+                        .filter(atendimento -> atendimento.status() == Situacao.AGENDADO
+                                || atendimento.status() == Situacao.CONFIRMADO)
                         .limit(LIMITE_PROXIMAS)
                         .toList();
 
@@ -163,8 +191,11 @@ public class IndicadorService {
                 totalPacientes,
                 listaProfissionais.size(),
                 profissionaisPorCategoria,
-                consultasAgendadas,
-                consultasPorStatus,
+                atendimentosAgendados,
+                atendimentosRealizados,
+                atendimentosPorStatus,
+                atendimentosPorModalidade,
+                atendimentosPorProfissional,
                 emergenciasPorEstagio,
                 internacoesAtivas,
                 quartosPorSituacao,
@@ -172,7 +203,7 @@ public class IndicadorService {
                 quartosOcupados,
                 leitosDisponiveis,
                 procedimentosPorStatus,
-                proximasConsultas
+                proximosAtendimentos
         );
     }
 
@@ -182,7 +213,7 @@ public class IndicadorService {
                 .collect(Collectors.groupingBy(
                         atendimento -> {
                             if (atendimento instanceof ProcedimentoCirurgico) {
-                                return "Procedimento Cirúrgico";
+                                return "Procedimento Cirurgico";
                             }
 
                             return atendimento.getClass().getSimpleName();

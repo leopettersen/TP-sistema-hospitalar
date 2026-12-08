@@ -1,11 +1,11 @@
 (function () {
     const URL_PROFISSIONAIS = '/api/profissionais';
     const URL_PACIENTES = '/api/pacientes';
-    const URL_CONSULTAS = '/api/consultas';
+    const URL_ATENDIMENTOS = '/api/atendimentos';
 
     const MSG_PAGINA = 'mensagem-profissionais';
     const MSG_MODAL_PROFISSIONAL = 'mensagem-modal-profissional';
-    const MSG_MODAL_CONSULTA = 'mensagem-modal-consulta';
+    const MSG_MODAL_ATENDIMENTO = 'mensagem-modal-atendimento';
 
     let profissionais = [];
     let registroEmEdicao = null;
@@ -29,9 +29,9 @@
         Api.limparMensagem(MSG_MODAL_PROFISSIONAL);
     }
 
-    function fecharModalConsulta() {
-        fecharModal('modal-cadastro-consulta');
-        Api.limparMensagem(MSG_MODAL_CONSULTA);
+    function fecharModalAtendimento() {
+        fecharModal('modal-cadastro-atendimento');
+        Api.limparMensagem(MSG_MODAL_ATENDIMENTO);
     }
 
     function camposProfissional() {
@@ -238,8 +238,8 @@
             parametros.append('area', area);
         }
 
-        const consulta = parametros.toString();
-        return URL_PROFISSIONAIS + (consulta ? '?' + consulta : '');
+        const atendimento = parametros.toString();
+        return URL_PROFISSIONAIS + (atendimento ? '?' + atendimento : '');
     }
 
     async function carregar() {
@@ -320,7 +320,7 @@
         }
     }
 
-    async function carregarOpcoesConsulta() {
+    async function carregarOpcoesAtendimento() {
         const resultados = await Promise.all([
             Api.get(URL_PACIENTES),
             Api.get(URL_PROFISSIONAIS)
@@ -350,9 +350,9 @@
         });
     }
 
-    function atualizarCamposConsulta() {
+    function atualizarCamposAtendimento() {
         const modalidade = el('modalidade').value;
-        const campoEspecialidade = el('especialidadeConsulta');
+        const campoEspecialidade = el('especialidadeAtendimento');
         const campoPrioridade = el('prioridade');
 
         campoEspecialidade.classList.toggle('oculto', modalidade !== 'ESPECIALIZADA');
@@ -367,20 +367,20 @@
         }
     }
 
-    async function prepararNovaConsulta() {
-        el('form-consulta').reset();
-        atualizarCamposConsulta();
-        Api.limparMensagem(MSG_MODAL_CONSULTA);
-        abrirModal('modal-cadastro-consulta');
+    async function prepararNovoAtendimento() {
+        el('form-atendimento').reset();
+        atualizarCamposAtendimento();
+        Api.limparMensagem(MSG_MODAL_ATENDIMENTO);
+        abrirModal('modal-cadastro-atendimento');
 
         try {
-            await carregarOpcoesConsulta();
+            await carregarOpcoesAtendimento();
         } catch (erro) {
-            Api.mostrarMensagem(MSG_MODAL_CONSULTA, erro.message, 'erro');
+            Api.mostrarMensagem(MSG_MODAL_ATENDIMENTO, erro.message, 'erro');
         }
     }
 
-    async function salvarConsulta(evento) {
+    async function salvarAtendimento(evento) {
         evento.preventDefault();
 
         try {
@@ -403,18 +403,18 @@
             }
 
             if (!modalidade) {
-                throw new Error('Selecione a modalidade da consulta.');
+                throw new Error('Selecione a modalidade do atendimento.');
             }
 
             if (!dados.horario) {
-                throw new Error('Informe o horário da consulta.');
+                throw new Error('Informe o horário do atendimento.');
             }
 
             if (modalidade === 'ESPECIALIZADA') {
-                const especialidade = el('especialidadeConsulta').value.trim();
+                const especialidade = el('especialidadeAtendimento').value.trim();
 
                 if (!especialidade) {
-                    throw new Error('Informe a especialidade da consulta.');
+                    throw new Error('Informe a especialidade do atendimento.');
                 }
 
                 dados.especialidade = especialidade;
@@ -430,28 +430,28 @@
                 dados.prioridade = prioridade;
             }
 
-            await Api.send(URL_CONSULTAS, 'POST', dados);
-            fecharModalConsulta();
-            Api.mostrarMensagem(MSG_PAGINA, 'Consulta agendada com sucesso.', 'sucesso');
+            await Api.send(URL_ATENDIMENTOS, 'POST', dados);
+            fecharModalAtendimento();
+            Api.mostrarMensagem(MSG_PAGINA, 'Atendimento agendado com sucesso.', 'sucesso');
         } catch (erro) {
-            Api.mostrarMensagem(MSG_MODAL_CONSULTA, erro.message, 'erro');
+            Api.mostrarMensagem(MSG_MODAL_ATENDIMENTO, erro.message, 'erro');
         }
     }
 
     function configurarEventos() {
         el('btn-novo-profissional').addEventListener('click', prepararCadastroProfissional);
-        el('btn-nova-consulta').addEventListener('click', prepararNovaConsulta);
+        el('btn-novo-atendimento').addEventListener('click', prepararNovoAtendimento);
 
         el('btn-fechar-modal-profissional').addEventListener('click', fecharModalProfissional);
         el('btn-cancelar-modal-profissional').addEventListener('click', fecharModalProfissional);
-        el('btn-fechar-modal-consulta').addEventListener('click', fecharModalConsulta);
-        el('btn-cancelar-modal-consulta').addEventListener('click', fecharModalConsulta);
+        el('btn-fechar-modal-atendimento').addEventListener('click', fecharModalAtendimento);
+        el('btn-cancelar-modal-atendimento').addEventListener('click', fecharModalAtendimento);
 
         el('categoria').addEventListener('change', atualizarCamposCondicionais);
-        el('modalidade').addEventListener('change', atualizarCamposConsulta);
+        el('modalidade').addEventListener('change', atualizarCamposAtendimento);
 
         el('form-profissional').addEventListener('submit', salvarProfissional);
-        el('form-consulta').addEventListener('submit', salvarConsulta);
+        el('form-atendimento').addEventListener('submit', salvarAtendimento);
 
         document.querySelector('.filtros-profissionais .btn-filtrar').addEventListener('click', aplicarFiltro);
         el('filtro-nome').addEventListener('input', agendarFiltro);
@@ -482,10 +482,10 @@
             }
         });
 
-        const modalConsulta = el('modal-cadastro-consulta');
-        modalConsulta.addEventListener('click', function (evento) {
-            if (evento.target === modalConsulta) {
-                fecharModalConsulta();
+        const modalAtendimento = el('modal-cadastro-atendimento');
+        modalAtendimento.addEventListener('click', function (evento) {
+            if (evento.target === modalAtendimento) {
+                fecharModalAtendimento();
             }
         });
 
@@ -498,8 +498,8 @@
                 fecharModalProfissional();
             }
 
-            if (modalConsulta.classList.contains('aberto')) {
-                fecharModalConsulta();
+            if (modalAtendimento.classList.contains('aberto')) {
+                fecharModalAtendimento();
             }
         });
     }

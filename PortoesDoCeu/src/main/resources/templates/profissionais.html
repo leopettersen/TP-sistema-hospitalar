@@ -49,7 +49,7 @@
                 </div>
                 <div id="botoes">
                     <button type="button" id="btn-novo-profissional" class="btn-novo-profissional">Novo Profissional</button>
-                    <button type="button" id="btn-nova-consulta" class="btn-novo-profissional">Nova Consulta</button>
+                    <button type="button" id="btn-novo-atendimento" class="btn-novo-profissional">Novo Atendimento</button>
                 </div>
             </div>
 
@@ -112,15 +112,15 @@
         </div>
     </div>
 
-    <!-- Modal de Cadastro de Consulta -->
-    <div id="modal-cadastro-consulta" class="modal-backdrop">
+    <!-- Modal de Cadastro de Atendimento -->
+    <div id="modal-cadastro-atendimento" class="modal-backdrop">
         <div class="modal">
             <div class="modal-header">
-                <h2 id="titulo-modal-consulta">Cadastro de Consulta</h2>
-                <button type="button" id="btn-fechar-modal-consulta" class="btn-fechar-modal">&times;</button>
+                <h2 id="titulo-modal-atendimento">Cadastro de Atendimento</h2>
+                <button type="button" id="btn-fechar-modal-atendimento" class="btn-fechar-modal">&times;</button>
             </div>
-            <form id="form-consulta" class="form-cadastro-modal">
-                <div id="mensagem-modal-consulta" class="mensagem oculto"></div>
+            <form id="form-atendimento" class="form-cadastro-modal">
+                <div id="mensagem-modal-atendimento" class="mensagem oculto"></div>
                 <select id="cpfPaciente" name="cpfPaciente" required>
                     <option value="">Paciente</option>
                 </select>
@@ -133,7 +133,7 @@
                     <option value="ESPECIALIZADA">Especializada</option>
                     <option value="EMERGENCIA">Emergência</option>
                 </select>
-                <input type="text" id="especialidadeConsulta" name="especialidade" placeholder="Especialidade" class="oculto">
+                <input type="text" id="especialidadeAtendimento" name="especialidade" placeholder="Especialidade" class="oculto">
                 <select id="prioridade" name="prioridade" class="oculto">
                     <option value="">Prioridade</option>
                     <option value="BAIXA">Baixa</option>
@@ -145,8 +145,8 @@
                 <input type="text" id="obs" name="observacoes" placeholder="Observações">
                 <input type="text" id="motivo" name="motivo" placeholder="Motivo">
                 <div class="modal-botoes">
-                    <button type="button" id="btn-cancelar-modal-consulta" class="btn-cancelar">Cancelar</button>
-                    <button type="submit" id="btn-salvar-consulta" class="btn-cadastrar">Cadastrar</button>
+                    <button type="button" id="btn-cancelar-modal-atendimento" class="btn-cancelar">Cancelar</button>
+                    <button type="submit" id="btn-salvar-atendimento" class="btn-cadastrar">Cadastrar</button>
                 </div>
             </form>
         </div>

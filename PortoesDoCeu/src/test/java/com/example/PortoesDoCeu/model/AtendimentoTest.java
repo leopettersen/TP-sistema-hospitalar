@@ -36,82 +36,82 @@ class AtendimentoTest {
     void agendarDeveColocarConsultaNaSituacaoAgendado() {
         Rotina consulta = novaConsulta();
 
-        consulta.agendarConsulta();
+        consulta.agendarAtendimento();
 
         assertEquals(Situacao.AGENDADO, consulta.getSituacao());
     }
 
     @Test
-    void naoDeveAgendarConsultaNoPassado() {
+    void naoDeveagendarAtendimentoNoPassado() {
         Rotina consulta = new Rotina(null, paciente, clinico, null, LocalDateTime.now().minusDays(1), "Check-up");
 
-        assertThrows(IllegalStateException.class, consulta::agendarConsulta);
+        assertThrows(IllegalStateException.class, consulta::agendarAtendimento);
     }
 
     @Test
-    void naoDeveAgendarConsultaSemProfissional() {
+    void naoDeveagendarAtendimentoSemProfissional() {
         Rotina consulta = new Rotina(null, paciente, null, null, horario, "Check-up");
 
-        assertThrows(IllegalStateException.class, consulta::agendarConsulta);
+        assertThrows(IllegalStateException.class, consulta::agendarAtendimento);
     }
 
     @Test
     void deveSeguirOFluxoCompletoDaConsulta() {
         Rotina consulta = novaConsulta();
 
-        consulta.agendarConsulta();
-        consulta.confirmarConsulta();
+        consulta.agendarAtendimento();
+        consulta.confirmarAtendimento();
         assertEquals(Situacao.CONFIRMADO, consulta.getSituacao());
 
-        consulta.comecarConsulta();
+        consulta.comecarAtendimento();
         assertEquals(Situacao.EM_ANDAMENTO, consulta.getSituacao());
 
-        consulta.concluirConsulta();
+        consulta.concluirAtendimento();
         assertEquals(Situacao.CONCLUIDO, consulta.getSituacao());
     }
 
     @Test
-    void devePermitirCancelarConsultaAgendadaOuConfirmada() {
+    void devePermitircancelarAtendimentoAgendadaOuConfirmada() {
         Rotina agendada = novaConsulta();
-        agendada.agendarConsulta();
-        agendada.cancelarConsulta();
+        agendada.agendarAtendimento();
+        agendada.cancelarAtendimento();
         assertEquals(Situacao.CANCELADO, agendada.getSituacao());
 
         Rotina confirmada = novaConsulta();
-        confirmada.agendarConsulta();
-        confirmada.confirmarConsulta();
-        confirmada.cancelarConsulta();
+        confirmada.agendarAtendimento();
+        confirmada.confirmarAtendimento();
+        confirmada.cancelarAtendimento();
         assertEquals(Situacao.CANCELADO, confirmada.getSituacao());
     }
 
     @Test
     void devePermitirRegistrarNaoComparecimentoSomenteDeConsultaConfirmada() {
         Rotina agendada = novaConsulta();
-        agendada.agendarConsulta();
-        assertThrows(IllegalStateException.class, agendada::desistiuConsulta);
+        agendada.agendarAtendimento();
+        assertThrows(IllegalStateException.class, agendada::desistiuAtendimento);
 
-        agendada.confirmarConsulta();
-        agendada.desistiuConsulta();
+        agendada.confirmarAtendimento();
+        agendada.desistiuAtendimento();
         assertEquals(Situacao.NAO_COMPARECEU, agendada.getSituacao());
     }
 
     @Test
     void naoDevePularEtapasDoFluxo() {
         Rotina consulta = novaConsulta();
-        consulta.agendarConsulta();
+        consulta.agendarAtendimento();
 
-        assertThrows(IllegalStateException.class, consulta::comecarConsulta);
-        assertThrows(IllegalStateException.class, consulta::concluirConsulta);
+        assertThrows(IllegalStateException.class, consulta::comecarAtendimento);
+        assertThrows(IllegalStateException.class, consulta::concluirAtendimento);
     }
 
     @Test
     void naoDeveAlterarConsultaEmSituacaoFinal() {
         Rotina consulta = novaConsulta();
-        consulta.agendarConsulta();
-        consulta.cancelarConsulta();
+        consulta.agendarAtendimento();
+        consulta.cancelarAtendimento();
 
-        assertThrows(IllegalStateException.class, consulta::confirmarConsulta);
-        assertThrows(IllegalStateException.class, consulta::cancelarConsulta);
+        assertThrows(IllegalStateException.class, consulta::confirmarAtendimento);
+        assertThrows(IllegalStateException.class, consulta::cancelarAtendimento);
     }
 
     @Test
@@ -120,30 +120,30 @@ class AtendimentoTest {
         assertFalse(semSituacao.ocupaAgenda());
 
         Rotina consulta = novaConsulta();
-        consulta.agendarConsulta();
+        consulta.agendarAtendimento();
         assertTrue(consulta.ocupaAgenda());
 
-        consulta.confirmarConsulta();
+        consulta.confirmarAtendimento();
         assertTrue(consulta.ocupaAgenda());
 
-        consulta.comecarConsulta();
+        consulta.comecarAtendimento();
         assertTrue(consulta.ocupaAgenda());
 
-        consulta.concluirConsulta();
+        consulta.concluirAtendimento();
         assertFalse(consulta.ocupaAgenda());
     }
 
     @Test
     void consultaCanceladaOuComFaltaNaoOcupaAAgenda() {
         Rotina cancelada = novaConsulta();
-        cancelada.agendarConsulta();
-        cancelada.cancelarConsulta();
+        cancelada.agendarAtendimento();
+        cancelada.cancelarAtendimento();
         assertFalse(cancelada.ocupaAgenda());
 
         Rotina faltou = novaConsulta();
-        faltou.agendarConsulta();
-        faltou.confirmarConsulta();
-        faltou.desistiuConsulta();
+        faltou.agendarAtendimento();
+        faltou.confirmarAtendimento();
+        faltou.desistiuAtendimento();
         assertFalse(faltou.ocupaAgenda());
     }
 

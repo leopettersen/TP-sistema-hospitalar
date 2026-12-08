@@ -5,7 +5,7 @@ import com.example.PortoesDoCeu.model.enums.Prioridade;
 import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.NotNull;
 
-public record ConsultaRequest(
+public record AtendimentoRequest(
         @NotBlank String cpfPaciente,
         String registroProfissional,
         @NotNull LocalDateTime horario,

@@ -1,10 +1,10 @@
 (function () {
-    const URL_CONSULTAS = '/api/consultas';
+    const URL_ATENDIMENTOS = '/api/atendimentos';
     const MSG = 'mensagem-agenda';
     const HORARIOS_PADRAO = ['08:00', '08:40', '09:20', '10:00', '10:40', '11:20'];
     const STATUS_IGNORADOS = ['CANCELADA', 'NAO_COMPARECEU'];
 
-    let consultas = [];
+    let atendimentos = [];
     let inicioSemana = inicioDaSemana(new Date());
 
     function el(id) {
@@ -48,7 +48,7 @@
         const fim = adicionarDias(inicioSemana, 6);
         fim.setHours(23, 59, 59, 0);
 
-        return URL_CONSULTAS +
+        return URL_ATENDIMENTOS +
             '?de=' + encodeURIComponent(formatarIsoLocal(inicioSemana)) +
             '&ate=' + encodeURIComponent(formatarIsoLocal(fim));
     }
@@ -62,33 +62,33 @@
         return isNaN(data.getTime()) ? null : data;
     }
 
-    function consultasDaSemana() {
+    function atendimentosDaSemana() {
         const fim = adicionarDias(inicioSemana, 7);
 
-        return consultas
-            .filter(function (consulta) {
-                if (STATUS_IGNORADOS.indexOf(consulta.status) >= 0) {
+        return atendimentos
+            .filter(function (atendimento) {
+                if (STATUS_IGNORADOS.indexOf(atendimento.status) >= 0) {
                     return false;
                 }
 
-                const data = interpretarHorario(consulta.horario);
+                const data = interpretarHorario(atendimento.horario);
                 return data != null && data >= inicioSemana && data < fim;
             })
-            .map(function (consulta) {
-                return { consulta: consulta, data: interpretarHorario(consulta.horario) };
+            .map(function (atendimento) {
+                return { atendimento: atendimento, data: interpretarHorario(atendimento.horario) };
             });
     }
 
     function criarConteudoCelula(itens) {
         return itens.map(function (item) {
-            const consulta = item.consulta;
-            const concluida = consulta.status === 'CONCLUIDA';
-            const titulo = (consulta.modalidade || 'CONSULTA') + (consulta.status ? ' - ' + consulta.status : '');
+            const atendimento = item.atendimento;
+            const concluida = atendimento.status === 'CONCLUIDA';
+            const titulo = (atendimento.modalidade || 'ATENDIMENTO') + (atendimento.status ? ' - ' + atendimento.status : '');
 
-            return '<span class="consulta-agenda' + (concluida ? ' concluida' : '') + '" title="' + Api.escapeHtml(titulo) + '">' +
-                Api.escapeHtml(consulta.nomePaciente || 'Paciente') +
-                (consulta.nomeProfissional
-                    ? '<span class="profissional">' + Api.escapeHtml(consulta.nomeProfissional) + '</span>'
+            return '<span class="atendimento-agenda' + (concluida ? ' concluida' : '') + '" title="' + Api.escapeHtml(titulo) + '">' +
+                Api.escapeHtml(atendimento.nomePaciente || 'Paciente') +
+                (atendimento.nomeProfissional
+                    ? '<span class="profissional">' + Api.escapeHtml(atendimento.nomeProfissional) + '</span>'
                     : '') +
                 '</span>';
         }).join('');
@@ -98,7 +98,7 @@
         el('periodo-semana').textContent =
             'Dias ' + formatarData(inicioSemana) + ' - ' + formatarData(adicionarDias(inicioSemana, 6));
 
-        const lista = consultasDaSemana();
+        const lista = atendimentosDaSemana();
         const horarios = HORARIOS_PADRAO.slice();
 
         lista.forEach(function (item) {
@@ -134,7 +134,7 @@
 
     async function carregar() {
         try {
-            consultas = (await Api.get(montarUrl())) || [];
+            atendimentos = (await Api.get(montarUrl())) || [];
             Api.limparMensagem(MSG);
             renderizar();
         } catch (erro) {

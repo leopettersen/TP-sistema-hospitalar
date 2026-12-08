@@ -58,7 +58,7 @@ public abstract class Atendimento {
         this.situacao = destino;
     }
 
-    public void agendarConsulta() {
+    public void agendarAtendimento() {
         if (getPaciente() == null || getProfissional() == null || getHorario() == null) {
             throw new IllegalStateException("Paciente, profissional e horario sao obrigatorios");
         }
@@ -68,23 +68,23 @@ public abstract class Atendimento {
         this.situacao = Situacao.AGENDADO;
     }
 
-    public void confirmarConsulta() {
+    public void confirmarAtendimento() {
         transicionar(Situacao.CONFIRMADO);
     }
 
-    public void comecarConsulta() {
+    public void comecarAtendimento() {
         transicionar(Situacao.EM_ANDAMENTO);
     }
 
-    public void concluirConsulta() {
+    public void concluirAtendimento() {
         transicionar(Situacao.CONCLUIDO);
     }
 
-    public void cancelarConsulta() {
+    public void cancelarAtendimento() {
         transicionar(Situacao.CANCELADO);
     }
 
-    public void desistiuConsulta() {
+    public void desistiuAtendimento() {
         transicionar(Situacao.NAO_COMPARECEU);
     }
 

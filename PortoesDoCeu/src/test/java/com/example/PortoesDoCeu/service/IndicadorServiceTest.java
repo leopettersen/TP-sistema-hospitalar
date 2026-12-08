@@ -1,4 +1,3 @@
-
 package com.example.PortoesDoCeu.service;
 
 import static org.junit.jupiter.api.Assertions.*;
@@ -19,7 +18,7 @@ class IndicadorServiceTest {
         return new IndicadorService(
                 mock(PacienteService.class),
                 mock(ProfissionalService.class),
-                mock(ConsultaService.class),
+                mock(AtendimentoService.class),
                 mock(InternacaoService.class),
                 mock(QuartoService.class),
                 mock(ProcedimentoService.class),
@@ -44,7 +43,7 @@ class IndicadorServiceTest {
         Map<String, Long> resultado =
                 service.contarAtendimentosPorModalidade();
 
-        assertEquals(1L, resultado.get("Procedimento Cirúrgico"));
+        assertEquals(1L, resultado.get("Procedimento Cirurgico"));
 
         long total = resultado.values()
                 .stream()

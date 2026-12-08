@@ -58,7 +58,7 @@ class DisponibilidadeServiceTest {
 
     private Rotina consultaAgendada(LocalDateTime horario) {
         Rotina rotina = new Rotina(null, paciente, clinico, null, horario, "Retorno");
-        rotina.agendarConsulta();
+        rotina.agendarAtendimento();
         return rotina;
     }
 
@@ -109,7 +109,7 @@ class DisponibilidadeServiceTest {
     @Test
     void consultaCanceladaNaoBloqueiaHorario() {
         Rotina cancelada = consultaAgendada(base);
-        cancelada.cancelarConsulta();
+        cancelada.cancelarAtendimento();
         profissionalTem(cancelada);
 
         assertDoesNotThrow(() -> service.validar(paciente, clinico, base));
@@ -118,8 +118,8 @@ class DisponibilidadeServiceTest {
     @Test
     void consultaComNaoComparecimentoNaoBloqueiaHorario() {
         Rotina faltou = consultaAgendada(base);
-        faltou.confirmarConsulta();
-        faltou.desistiuConsulta();
+        faltou.confirmarAtendimento();
+        faltou.desistiuAtendimento();
         profissionalTem(faltou);
 
         assertDoesNotThrow(() -> service.validar(paciente, clinico, base));
@@ -128,9 +128,9 @@ class DisponibilidadeServiceTest {
     @Test
     void consultaConcluidaNaoBloqueiaHorario() {
         Rotina concluida = consultaAgendada(base);
-        concluida.confirmarConsulta();
-        concluida.comecarConsulta();
-        concluida.concluirConsulta();
+        concluida.confirmarAtendimento();
+        concluida.comecarAtendimento();
+        concluida.concluirAtendimento();
         profissionalTem(concluida);
 
         assertDoesNotThrow(() -> service.validar(paciente, clinico, base));
@@ -171,7 +171,7 @@ class DisponibilidadeServiceTest {
     void internacaoNaoBloqueiaHorarioDoPaciente() {
         Quarto quarto = new Quarto(201, 2, SituacaoQuarto.LIVRE, TipoQuarto.ENFERMARIA);
         Internacao internacao = new Internacao(
-                paciente, null, "Internação", base.minusHours(2), quarto, base.toLocalDate().plusDays(2));
+                paciente, null, "InternaÃ§Ã£o", base.minusHours(2), quarto, base.toLocalDate().plusDays(2));
         when(atendimentos.findByPacienteCpfAndHorarioBetween(
                 eq(paciente.getCpf()), any(LocalDateTime.class), any(LocalDateTime.class)))
                 .thenReturn(List.of(internacao));
