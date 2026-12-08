@@ -58,15 +58,18 @@ Campos da resposta: `id`, `modalidade`, `cpfPaciente`, `nomePaciente`, `registro
 - `GET /quartos?situacao=LIVRE&tipo=UTI&andar=2&disponivel=true` — lista e filtra por situação, tipo, andar e disponibilidade (quarto com leito livre e situação `LIVRE`/`OCUPADO`).
 - `GET /quartos/disponiveis?tipo=UTI` — lista quartos com leitos livres, inclusive parcialmente ocupados.
 - `GET /quartos/{numero}` — consulta quarto.
-- `POST /quartos` — cadastra quarto.
-- `PUT /quartos/{numero}` — atualiza capacidade, tipo, situação e andar.
+- `POST /quartos` — cadastra quarto. Corpo: `{"numero":201,"capacidadeMaxima":2,"tipoQuarto":"ENFERMARIA","situacao":"LIVRE","andar":2}`.
+- `PUT /quartos/{numero}` — atualiza capacidade, tipo, situação e andar. O `numero` do corpo deve ser igual ao da URL. Quarto com pacientes internados não pode ser marcado como `LIVRE` nem `EM_LIMPEZA`/`MANUTENCAO`, e `OCUPADO` nunca é escolhido manualmente (é derivado das internações).
+- Enums: `tipoQuarto` = `ENFERMARIA`, `APARTAMENTO`, `UTI`; `situacao` = `LIVRE`, `OCUPADO`, `EM_LIMPEZA`, `MANUTENCAO`.
 - `DELETE /quartos/{numero}` — remove apenas sem internações vinculadas.
 - `PATCH /quartos/{numero}/concluir-limpeza`, `/iniciar-manutencao` e `/concluir-manutencao` — controla disponibilidade.
 
 ## Internações
-- `POST /internacoes` — interna paciente em quarto disponível.
+- `POST /internacoes` — interna paciente em quarto com leito livre. Corpo: `{"cpfPaciente":"12345678901","registroProfissional":"CRM12345","numeroQuarto":202,"altaPrevista":"2026-12-20","observacoes":"Pós-operatório"}`. Todos os campos são obrigatórios, exceto `observacoes`. `registroProfissional` é o profissional responsável pela internação e precisa existir no cadastro. `altaPrevista` deve ser hoje ou uma data futura, e o paciente não pode ter outra internação ativa.
 - `GET /internacoes?ativa=true&de=2026-12-01T00:00:00&ate=2026-12-31T23:59:59&numeroQuarto=202&cpfPaciente=12345678901` — lista e filtra. `ativa` tem padrão `true` (internações ativas); use `false` para altas. `de`/`ate` filtram pela data de entrada.
-- `GET /internacoes/{id}` e `GET /internacoes/paciente/{cpf}` — consulta.
+- `GET /internacoes/{id}` — consulta uma internação pelo ID.
+- `GET /internacoes/paciente/{cpf}` — lista as internações ativas do paciente.
+- `GET /internacoes/paciente/{cpf}/historico` — lista todas as internações do paciente, ativas e finalizadas.
 - `PATCH /internacoes/{id}/alta` — recebe `{"dataAlta":"2026-11-10T14:30:00"}`.
 - `PATCH /internacoes/{id}/quarto` — recebe `{"novoNumeroQuarto":202}`.
 
@@ -113,6 +116,7 @@ Exemplo de resposta:
 ## Observações
 - Datas são enviadas em ISO-8601 (`yyyy-MM-dd` ou `yyyy-MM-dd'T'HH:mm:ss`).
 - Os enums devem ser enviados com os nomes exatos declarados no código.
+- Erros de regra de negócio e de validação retornam Problem Details com `detail` explicando o motivo. Conflito com vínculos existentes (por exemplo, excluir paciente com internações) retorna `409 Conflict`.
 
 
 ## Interface web (Sprint 2)

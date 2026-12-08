@@ -63,7 +63,7 @@ Depois, acesse:
 mvnw.cmd test      # Windows
 ```
 
-Os testes de integração (`PortoesDoCeuApplicationTests`) sobem o contexto completo do Spring. Por isso, enquanto os testes usarem o MySQL, é necessário ter o `.env` configurado e o banco acessível.
+Os testes usam um banco H2 em memória (dependência de teste e `src/test/resources/application.properties`), então `mvn test` roda sem MySQL e sem o `.env`.
 
 ## Estrutura do projeto
 
